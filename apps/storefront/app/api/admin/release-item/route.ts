@@ -63,18 +63,10 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // ── 5. Restore Medusa product to 'published' ──────────────────────────────────
-  const medusaUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-  if (medusaUrl && reservation.product_id.startsWith('prod_')) {
-    await fetch(`${medusaUrl}/admin/products/${reservation.product_id}`, {
-      method:  'POST',
-      headers: {
-        Authorization:  `Bearer ${process.env.MEDUSA_ADMIN_SECRET}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ status: 'published' }),
-    }).catch((err) =>
-      console.error('[release-item] Medusa publish failed:', err),
-    )
+  if (reservation.product_id.startsWith('prod_')) {
+    const { setProductStatus } = await import('../../../../lib/medusa-admin')
+    await setProductStatus(reservation.product_id, 'published')
+      .catch((err) => console.error('[release-item] Medusa publish failed:', err))
   }
 
   // ── 6. Update Sanity product status → live ────────────────────────────────────

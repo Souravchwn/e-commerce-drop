@@ -8,11 +8,15 @@ export const medusa = new Medusa({
 
 // ── Typed helpers ─────────────────────────────────────────────────────────────
 
-/** Retrieve the current cart, creating one if it doesn't exist yet. */
+/** Retrieve the current cart, creating one if it doesn't exist yet or the cart has expired. */
 export async function getOrCreateCart(cartId?: string) {
   if (cartId) {
-    const { cart } = await medusa.store.cart.retrieve(cartId)
-    return cart
+    try {
+      const { cart } = await medusa.store.cart.retrieve(cartId)
+      return cart
+    } catch {
+      // Cart expired or not found in Medusa — fall through to create a fresh one
+    }
   }
   const { cart } = await medusa.store.cart.create({})
   return cart

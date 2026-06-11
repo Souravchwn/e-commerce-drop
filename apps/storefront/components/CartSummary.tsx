@@ -34,13 +34,13 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
         setCart(data)
 
         const totalCents = data.total ?? 0
-        const productId  = data.items?.[0]?.variant?.product_id ?? ''
 
         if (getCartTier(totalCents) === 'card') {
+          // Amount and product are derived server-side from the cart
           const res = await fetch('/api/payment-intent', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ cartId, amountCents: totalCents, productId }),
+            body:    JSON.stringify({ cartId }),
           })
           if (!res.ok) {
             const body = await res.json().catch(() => ({}))
@@ -80,8 +80,6 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
 
   const totalCents = cart.total ?? 0
   const tier       = getCartTier(totalCents)
-  const firstItem  = cart.items?.[0]
-  const productId  = firstItem?.variant?.product_id ?? ''
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const emailError = emailTouched && !emailValid
@@ -150,7 +148,6 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
           emailValid ? (
             <WirePaymentModule
               cartId={cartId}
-              productId={productId}
               amountCents={totalCents}
               customerEmail={email.trim()}
             />

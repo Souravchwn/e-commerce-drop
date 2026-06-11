@@ -13,11 +13,11 @@ Creates a Stripe wire PaymentIntent and atomically reserves inventory.
 ```typescript
 {
   cartId:        string   // Medusa cart ID
-  productId:     string   // Medusa product ID
-  amountCents:   number   // must be >= 500_000
   customerEmail: string
 }
 ```
+**SECURITY**: amount and product are derived server-side from the Medusa cart.
+Client-supplied `amountCents`/`productId` are ignored — never reintroduce them.
 
 **Response**:
 ```typescript
@@ -41,7 +41,8 @@ Creates a Stripe wire PaymentIntent and atomically reserves inventory.
 4. Sets Medusa product status to `draft` (hidden from storefront)
 
 **Error codes**:
-- `400` — missing fields or `amountCents < 500_000`
+- `400` — missing fields, invalid email, empty cart, or cart total `< 500_000`
+- `404` — cart not found
 - `409` — product already reserved or sold
 - `500` — Stripe or DB failure
 
@@ -52,9 +53,13 @@ Creates a Stripe PaymentIntent for Tier 1 (card) carts.
 
 **Auth**: none
 
-**Request**: `{ cartId: string, amountCents: number }`
+**Request**: `{ cartId: string }`
 
 **Response**: `{ clientSecret: string }`
+
+**SECURITY**: amount and product are derived server-side from the Medusa cart —
+client-supplied amounts are never trusted. Rejects wire-tier carts with `400`
+(they must use `/api/wire-intent`). `404` if the cart doesn't exist.
 
 Only called when `cart.total < WIRE_THRESHOLD_CENTS`. Used by `StripeCardPayment` to initialize Stripe Elements.
 
@@ -75,7 +80,9 @@ Secure Stripe event receiver with full idempotency.
 **Handled events**:
 | Event | Actions |
 |-------|---------|
-| `payment_intent.succeeded` | Mark order PAID in Medusa · Zero inventory · `product_reservations.status = 'completed'` · Sanity `status = 'sold'` · `revalidateTag('products')` |
+| `payment_intent.succeeded` | Medusa product → `draft` (hidden; throws → 500 → Stripe retry if this fails) · Zero inventory levels (no-op when `manage_inventory=false`) · `product_reservations.status = 'completed'` · Sanity `status = 'sold'` · `revalidateTag('products')` |
+
+**Note**: there is no Medusa order to capture — Stripe is the payment record by design (Medusa is catalog/inventory only). Medusa admin calls use `lib/medusa-admin.ts` (JWT service user).
 
 **Important**: return `500` on processing errors (not `200`) so Stripe retries. Idempotency table prevents double-execution once error is fixed.
 

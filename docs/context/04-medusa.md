@@ -17,11 +17,23 @@
 
 | Concept | Usage in this project |
 |---------|----------------------|
-| Products | 1 per artwork, 1 variant, inventory qty = 1 |
-| `draft` status | Hidden from storefront — used during wire reservation hold |
+| Products | 1 per artwork, 1 variant, `manage_inventory: false` (1-of-1 enforced by status, not stock) |
+| `draft` status | Hidden from storefront — used during wire hold AND after any sale |
 | `published` status | Visible in storefront |
+| Publishable key | **Must be linked to a sales channel** or every store API call fails. Fix: `npx medusa exec ./src/scripts/fix-publishable-key.ts` |
 
-Medusa admin API is called **internally** from Next.js API routes using `MEDUSA_ADMIN_SECRET`. Never expose this secret to the browser.
+## Admin API auth (server-to-server)
+
+Admin calls go through `apps/storefront/lib/medusa-admin.ts`:
+- Logs in as a service user (`MEDUSA_SERVICE_EMAIL` / `MEDUSA_SERVICE_PASSWORD`) via
+  `POST /auth/user/emailpass` → JWT Bearer, cached ~50 min, auto-retry on 401.
+- Create the user: `cd backend && npx medusa user -e <email> -p <password>`
+- **Why not secret API keys (`sk_...`)?** In Medusa 2.15.3 they authenticate at the
+  module level but the admin HTTP routes return 401 with Basic auth — verified broken.
+  Do not switch back without re-testing.
+
+Helpers: `medusaAdminFetch(path, init)`, `setProductStatus(id, 'draft'|'published')`,
+`zeroProductInventory(id)`.
 
 ---
 
@@ -42,10 +54,14 @@ Uses `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` (public — safe in browser).
 ```
 published  →  draft        (wire intent created — /api/wire-intent)
 draft      →  published    (admin releases — /api/admin/release-item)
-draft      →  (stays)      (wire payment confirmed — Stripe webhook zeros inventory, Sanity marks sold)
+published  →  draft        (any payment succeeds — Stripe webhook)
 ```
 
 When `payment_intent.succeeded` fires:
-- Medusa inventory zeroed (qty set to 0)
-- Sanity `status` → `sold`
-- Product remains `published` (storefront shows "sold" state via Sanity status)
+- Medusa product → `draft` (hidden; webhook throws → Stripe retries if this fails)
+- Inventory levels zeroed (no-op for `manage_inventory: false` variants)
+- Sanity `status` → `sold` (storefront shows the "Sold Out" state via Sanity)
+- `revalidateTag('products')`
+
+There is **no Medusa order**: carts are never completed in Medusa. Stripe is the
+payment/order record; Medusa is catalog + cart pricing only.

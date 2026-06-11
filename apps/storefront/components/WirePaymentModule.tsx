@@ -5,8 +5,7 @@ import type { WireIntentResponse, BankTransferInstructions } from '../types'
 
 interface WirePaymentModuleProps {
   cartId:        string
-  productId:     string
-  amountCents:   number
+  amountCents:   number   // display only — server derives the real amount from the cart
   customerEmail: string
 }
 
@@ -71,7 +70,7 @@ function BankDetails({ details }: { details: BankTransferInstructions }) {
   )
 }
 
-export default function WirePaymentModule({ cartId, productId, amountCents, customerEmail }: WirePaymentModuleProps) {
+export default function WirePaymentModule({ cartId, amountCents, customerEmail }: WirePaymentModuleProps) {
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
   const [details, setDetails] = useState<BankTransferInstructions | null>(null)
@@ -83,7 +82,7 @@ export default function WirePaymentModule({ cartId, productId, amountCents, cust
       const res = await fetch('/api/wire-intent', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ cartId, productId, amountCents, customerEmail }),
+        body:    JSON.stringify({ cartId, customerEmail }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))

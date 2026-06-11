@@ -12,12 +12,14 @@
  * The script reads vars from .env.local or .env at the repo root.
  */
 
-import { createClient } from '@sanity/client'
+import { createRequire } from 'module'
 import { readFileSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(resolve(__dirname, '../apps/storefront/package.json'))
+const { createClient } = require('@sanity/client')
 
 // ── Load env vars ────────────────────────────────────────────────────────────
 function loadEnv() {
@@ -28,11 +30,11 @@ function loadEnv() {
   ]
   for (const p of candidates) {
     try {
-      const lines = readFileSync(p, 'utf-8').split('\n')
+      const lines = readFileSync(p, 'utf-8').split(/\r?\n/)
       for (const line of lines) {
         const m = line.match(/^([^#\s=][^=]*)=(.*)$/)
         if (m && !process.env[m[1].trim()]) {
-          process.env[m[1].trim()] = m[2].trim().replace(/^["']|["']$/g, '')
+          process.env[m[1].trim()] = m[2].trim().replace(/\s+#.*$/, '').replace(/^["']|["']$/g, '')
         }
       }
       console.log(`  Loaded env from: ${p}`)
@@ -220,15 +222,24 @@ async function seed() {
   console.log(`  Project : ${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID}`)
   console.log(`  Dataset : ${process.env.NEXT_PUBLIC_SANITY_DATASET ?? 'production'}\n`)
 
-  let created = 0
-  let failed  = 0
+  let upserted = 0
+  let failed   = 0
 
   for (const p of PRODUCTS) {
     console.log(`▸ ${p.title}  ($${p.price.toLocaleString()} · ${p.status})`)
 
-    const imageAsset = await uploadImage(p.imageUrl, `${p.slug}.jpg`)
+    const existing = await client.fetch(
+      `*[_type == "product" && slug.current == $slug && !(_id in path("drafts.**"))][0] {
+        _id,
+        images,
+        medusaProductId
+      }`,
+      { slug: p.slug }
+    )
+    const imageAsset = existing?.images?.[0] ?? await uploadImage(p.imageUrl, `${p.slug}.jpg`)
 
     const doc = {
+      _id:         existing?._id ?? `product.${p.slug}`,
       _type:       'product',
       title:       p.title,
       slug:        { _type: 'slug', current: p.slug },
@@ -242,11 +253,14 @@ async function seed() {
       hsCode:      p.hsCode,
       countryOfOrigin: p.countryOfOrigin,
     }
+    if (existing?.medusaProductId) {
+      doc.medusaProductId = existing.medusaProductId
+    }
 
     try {
-      const result = await client.create(doc)
-      console.log(`  ✓ Created: ${result._id}\n`)
-      created++
+      const result = await client.createOrReplace(doc)
+      console.log(`  ✓ ${existing ? 'Updated' : 'Created'}: ${result._id}\n`)
+      upserted++
     } catch (err) {
       console.error(`  ✗ Failed : ${err.message}\n`)
       failed++
@@ -254,7 +268,7 @@ async function seed() {
   }
 
   console.log('─────────────────────────────────────────')
-  console.log(`  Created : ${created}`)
+  console.log(`  Upserted: ${upserted}`)
   if (failed) console.log(`  Failed  : ${failed}`)
   console.log('\n✅ Done. Open Sanity Studio to review and add real product photos.\n')
 }

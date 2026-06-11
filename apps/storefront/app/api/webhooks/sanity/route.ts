@@ -23,44 +23,34 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ skipped: true })
   }
 
-  const medusaUrl  = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-  const authHeader = {
-    Authorization:  `Bearer ${process.env.MEDUSA_ADMIN_SECRET}`,
-    'Content-Type': 'application/json',
-  }
-
   // Sync to Medusa: create product if it doesn't exist, otherwise update it
-  if (medusaUrl) {
-    if (body.medusaProductId) {
-      // Update existing Medusa product
-      await fetch(`${medusaUrl}/admin/products/${body.medusaProductId}`, {
-        method:  'POST',
-        headers: authHeader,
-        body:    JSON.stringify({ title: body.title }),
-      }).catch(console.error)
-    } else {
-      // Create new Medusa product and write the ID back to Sanity
-      const res = await fetch(`${medusaUrl}/admin/products`, {
-        method:  'POST',
-        headers: authHeader,
-        body: JSON.stringify({
-          title:  body.title,
-          status: 'draft',
-          variants: [
-            {
-              title: 'Default',
-              prices: [{ currency_code: 'usd', amount: (body.price ?? 0) * 100 }],
-              inventory_quantity: 1,
-            },
-          ],
-        }),
-      })
-      if (res.ok) {
-        const { product } = await res.json()
-        // Write Medusa product ID back to Sanity
-        const { patchMedusaProductId } = await import('../../../../lib/sanity')
-        await patchMedusaProductId(body._id, product.id).catch(console.error)
-      }
+  const { medusaAdminFetch } = await import('../../../../lib/medusa-admin')
+  if (body.medusaProductId) {
+    // Update existing Medusa product
+    await medusaAdminFetch(`/admin/products/${body.medusaProductId}`, {
+      method: 'POST',
+      body:   JSON.stringify({ title: body.title }),
+    }).catch(console.error)
+  } else {
+    // Create new Medusa product and write the ID back to Sanity
+    const res = await medusaAdminFetch('/admin/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        title:  body.title,
+        status: 'draft',
+        variants: [
+          {
+            title: 'Default',
+            prices: [{ currency_code: 'usd', amount: (body.price ?? 0) * 100 }],
+          },
+        ],
+      }),
+    }).catch((err) => { console.error('[sanity-webhook] Medusa create failed:', err); return null })
+    if (res?.ok) {
+      const { product } = await res.json()
+      // Write Medusa product ID back to Sanity
+      const { patchMedusaProductId } = await import('../../../../lib/sanity')
+      await patchMedusaProductId(body._id, product.id).catch(console.error)
     }
   }
 

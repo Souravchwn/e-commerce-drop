@@ -6,14 +6,9 @@ export default defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     databaseDriverOptions: {
-      // Supabase requires SSL in production
       ssl: process.env.NODE_ENV === 'production'
         ? { rejectUnauthorized: false }
         : false,
-      connection: {
-        // Supabase free tier connection pooler settings
-        pool: { min: 0, max: 5 },
-      },
     },
     redisUrl:  process.env.REDIS_URL, // optional — omit to use in-memory store
     http: {
@@ -32,13 +27,21 @@ export default defineConfig({
   },
 
   modules: [
-    // ── Stripe Payment Provider ────────────────────────────────────────────
+    // Stripe payment provider — v2 nested-provider syntax
     {
-      resolve: '@medusajs/payment-stripe',
+      resolve: '@medusajs/medusa/payment',
       options: {
-        apiKey:        process.env.STRIPE_SECRET_KEY,
-        webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-        capture:       true,
+        providers: [
+          {
+            resolve: '@medusajs/payment-stripe',
+            id: 'stripe',
+            options: {
+              apiKey:        process.env.STRIPE_SECRET_KEY,
+              webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+              capture:       true,
+            },
+          },
+        ],
       },
     },
   ],

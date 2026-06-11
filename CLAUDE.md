@@ -51,8 +51,10 @@ apps/storefront/
   types/index.ts          ← WIRE_THRESHOLD_CENTS, all shared types
   lib/db.ts               ← Supabase (server-only, service role)
   lib/sanity.ts           ← Sanity client + GROQ queries
-  lib/stripe.ts           ← Stripe server SDK + browser singleton
-  lib/medusa.ts           ← Medusa JS SDK
+  lib/stripe.ts           ← Stripe server SDK (server-only, lazy init)
+  lib/stripe-client.ts    ← Stripe.js browser singleton
+  lib/medusa.ts           ← Medusa JS SDK (store API)
+  lib/medusa-admin.ts     ← Medusa admin API (JWT service user — server-only)
   app/api/                ← All API routes
   components/             ← CartSummary, DropCountdown, StripeCardPayment, WirePaymentModule
 apps/studio/schemaTypes/product.ts  ← Sanity schema

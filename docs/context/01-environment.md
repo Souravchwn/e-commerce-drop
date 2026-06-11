@@ -15,7 +15,8 @@ Config lives in:
 | `SANITY_WEBHOOK_SECRET` | `/api/webhooks/sanity` | Validates Sanity webhook calls | Server only |
 | `NEXT_PUBLIC_MEDUSA_BACKEND_URL` | storefront + API routes | Medusa REST base URL | Public (browser) |
 | `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | storefront | Medusa store SDK auth | Public (browser) |
-| `MEDUSA_ADMIN_SECRET` | server API routes only | Internal Medusa admin calls | **NEVER expose to browser** |
+| `MEDUSA_SERVICE_EMAIL` | server API routes only | Admin service-user login (JWT auth via `lib/medusa-admin.ts`) | Server only |
+| `MEDUSA_SERVICE_PASSWORD` | server API routes only | Admin service-user password | **NEVER expose to browser** |
 | `STRIPE_SECRET_KEY` | server API routes only | Stripe Node SDK | **NEVER expose to browser** |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | browser | Stripe.js initialization | Public (browser) |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | Signature verification (`whsec_...`) | Server only |
@@ -33,4 +34,5 @@ Config lives in:
 ## Security Rules
 - Variables prefixed `NEXT_PUBLIC_` are embedded in the browser bundle — **never put secrets there**
 - `SUPABASE_SERVICE_ROLE_KEY` bypasses all RLS — server-only imports only (`lib/db.ts`)
-- `MEDUSA_ADMIN_SECRET` and `STRIPE_SECRET_KEY` must never appear in client components
+- `MEDUSA_SERVICE_PASSWORD` and `STRIPE_SECRET_KEY` must never appear in client components
+- Medusa admin calls go through `lib/medusa-admin.ts` (JWT service-user login, cached ~50min). Secret API keys (`sk_...`) returned 401 against admin HTTP routes in Medusa 2.15.3, so JWT is the working auth. Create the service user with: `npx medusa user -e <email> -p <password>` in `backend/`

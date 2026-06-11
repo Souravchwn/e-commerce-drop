@@ -1,25 +1,50 @@
 import { NextResponse } from 'next/server'
 import { stripe } from '../../../lib/stripe'
 import { supabase } from '../../../lib/db'
-import type { WireIntentRequest, WireIntentResponse } from '../../../types'
+import { getCart } from '../../../lib/medusa'
+import { setProductStatus } from '../../../lib/medusa-admin'
+import { WIRE_THRESHOLD_CENTS } from '../../../types'
+import type { WireIntentResponse } from '../../../types'
 
 export const runtime = 'nodejs'
 
+// Creates a wire-tier PaymentIntent (customer_balance / bank transfer) and
+// atomically reserves the item for 48 hours.
+// SECURITY: amount and product are derived server-side from the Medusa cart —
+// client-supplied values are never trusted.
 export async function POST(req: Request): Promise<Response> {
-  let body: WireIntentRequest
+  let body: { cartId?: string; customerEmail?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const { cartId, productId, amountCents, customerEmail } = body
+  const { cartId, customerEmail } = body
 
   // ── Validate inputs ──────────────────────────────────────────────────────────
-  if (!cartId || !productId || !customerEmail) {
+  if (!cartId || !customerEmail) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
-  if (typeof amountCents !== 'number' || amountCents < 500_000) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    return NextResponse.json({ error: 'Invalid email address' }, { status: 400 })
+  }
+
+  // ── Derive amount + product from the cart (server-side source of truth) ─────
+  let amountCents: number
+  let productId: string
+  try {
+    const cart = await getCart(cartId)
+    amountCents = cart.total ?? 0
+    productId   = cart.items?.[0]?.product_id ?? ''
+    if (!cart.items?.length || !productId) {
+      return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'Cart not found' }, { status: 404 })
+  }
+
+  if (amountCents < WIRE_THRESHOLD_CENTS) {
     return NextResponse.json(
       { error: 'Wire transfers only available for orders ≥ $5,000' },
       { status: 400 },
@@ -122,16 +147,9 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     // ── Draft the Medusa product (hides it from storefront) ───────────────────
-    const medusaUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-    if (medusaUrl && productId.startsWith('prod_')) {
-      await fetch(`${medusaUrl}/admin/products/${productId}`, {
-        method:  'POST',
-        headers: {
-          Authorization:  `Bearer ${process.env.MEDUSA_ADMIN_SECRET}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ status: 'draft' }),
-      }).catch(console.error)
+    if (productId.startsWith('prod_')) {
+      await setProductStatus(productId, 'draft')
+        .catch((err) => console.error('[wire-intent] Medusa draft failed:', err))
     }
 
     // ── Return bank transfer instructions to the frontend ─────────────────────

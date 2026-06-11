@@ -69,63 +69,30 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 // ── Handler: payment settled ──────────────────────────────────────────────────
+// Note: there is no Medusa order to capture — Stripe is the payment record by
+// design (Medusa is catalog/inventory only). Fulfillment here means: hide the
+// 1-of-1 item everywhere and mark the sale in Supabase + Sanity.
 
 async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
-  const { cart_id, product_id } = pi.metadata
+  const { product_id } = pi.metadata
 
   if (!product_id) {
     console.warn('[stripe-webhook] payment_intent.succeeded missing product_id in metadata')
     return
   }
 
-  const medusaUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-  const authHeader = { Authorization: `Bearer ${process.env.MEDUSA_ADMIN_SECRET}`, 'Content-Type': 'application/json' }
-
-  // ── a. Mark order as PAID in Medusa ──────────────────────────────────────────
-  if (medusaUrl && cart_id) {
-    await fetch(`${medusaUrl}/admin/orders?cart_id=${cart_id}`, {
-      headers: authHeader,
-    })
-      .then((r) => r.json())
-      .then(async ({ orders }) => {
-        const orderId = orders?.[0]?.id
-        if (orderId) {
-          await fetch(`${medusaUrl}/admin/orders/${orderId}/capture`, {
-            method:  'POST',
-            headers: authHeader,
-          })
-        }
-      })
-      .catch((err) => console.error('[stripe-webhook] Medusa order update failed:', err))
-  }
-
-  // ── b. Mark item as SOLD in Medusa (zero inventory) ──────────────────────────
-  if (medusaUrl && product_id.startsWith('prod_')) {
-    // Fetch variants first to get variant IDs
-    const variantsRes = await fetch(`${medusaUrl}/admin/products/${product_id}`, {
-      headers: authHeader,
-    }).catch(() => null)
-
-    if (variantsRes?.ok) {
-      const { product } = await variantsRes.json()
-      for (const variant of product?.variants ?? []) {
-        await fetch(`${medusaUrl}/admin/variants/${variant.id}/inventory-items`, {
-          method:  'GET',
-          headers: authHeader,
-        })
-          .then((r) => r.json())
-          .then(async ({ inventory_items }) => {
-            for (const item of inventory_items ?? []) {
-              await fetch(`${medusaUrl}/admin/inventory-items/${item.id}`, {
-                method:  'POST',
-                headers: authHeader,
-                body:    JSON.stringify({ stocked_quantity: 0 }),
-              })
-            }
-          })
-          .catch(console.error)
-      }
+  // ── a. Mark item as SOLD in Medusa: draft (hidden) + zero inventory ──────────
+  if (product_id.startsWith('prod_')) {
+    const { setProductStatus, zeroProductInventory } = await import('../../../../lib/medusa-admin')
+    const drafted = await setProductStatus(product_id, 'draft')
+      .catch((err) => { console.error('[stripe-webhook] Medusa draft failed:', err); return false })
+    if (!drafted) {
+      // Surface loudly — a sold 1-of-1 still visible is the worst failure mode.
+      // The webhook returns 500 upstream via throw → Stripe retries.
+      throw new Error(`Failed to hide sold product ${product_id} in Medusa`)
     }
+    await zeroProductInventory(product_id)
+      .catch((err) => console.error('[stripe-webhook] inventory zero failed (non-fatal, product is drafted):', err))
   }
 
   // ── c. Update reservation status to 'completed' ───────────────────────────────

@@ -47,14 +47,22 @@ Change the threshold in `types/index.ts` only — `WIRE_THRESHOLD_CENTS` is the 
 
 ---
 
-## Stripe Setup (`lib/stripe.ts`)
+## Stripe Setup
 
-| Export | Context | Notes |
-|--------|---------|-------|
-| `stripe` | Server only | Node SDK, uses `STRIPE_SECRET_KEY` |
-| `getStripe()` | Browser | Singleton, uses `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` |
+| Export | File | Context | Notes |
+|--------|------|---------|-------|
+| `stripe` | `lib/stripe.ts` | Server only | Node SDK, lazy-init Proxy (no key check at import time), uses `STRIPE_SECRET_KEY` |
+| `getStripe()` | `lib/stripe-client.ts` | Browser | Singleton, uses `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` |
 
-**Never import `stripe` (server) in client components.**
+**Never import `lib/stripe.ts` in client components** — client code uses `lib/stripe-client.ts` only.
+
+**Server-side amounts**: both `/api/payment-intent` and `/api/wire-intent` take only
+`{ cartId }` (+ `customerEmail` for wire) and derive amount/product from the Medusa
+cart. Never trust client-supplied amounts.
+
+**Confirmation page** (`/order/confirmation`) retrieves the PaymentIntent server-side
+and branches on its real status (succeeded/processing/failed) — `redirect_status`
+in the URL is never trusted.
 
 ---
 

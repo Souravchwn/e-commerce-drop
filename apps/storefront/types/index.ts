@@ -56,9 +56,8 @@ export function getCartTier(totalCents: number): CartTier {
 
 export interface WireIntentRequest {
   cartId:        string
-  productId:     string
-  amountCents:   number
   customerEmail: string
+  // amount and product are derived server-side from the Medusa cart
 }
 
 export interface BankTransferInstructions {

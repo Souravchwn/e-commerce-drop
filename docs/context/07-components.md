@@ -27,7 +27,7 @@ All in `apps/storefront/components/`.
 **Logic**:
 1. On mount: `getCart(cartId)` via Medusa SDK
 2. Computes `tier = getCartTier(cart.total)` (threshold from `types/index.ts`)
-3. For `'card'` tier: fetches `POST /api/payment-intent` → gets `clientSecret`
+3. For `'card'` tier: fetches `POST /api/payment-intent` with `{ cartId }` only (amount derived server-side) → gets `clientSecret`
 4. Renders **either** `<StripeCardPayment>` **or** `<WirePaymentModule>` — **never both**
 
 Never render both components simultaneously regardless of tier logic.
@@ -37,7 +37,10 @@ Never render both components simultaneously regardless of tier logic.
 ## `WirePaymentModule.tsx`
 `'use client'` — wire transfer request UI.
 
-**Props**: `{ cartId: string, productId: string, amountCents: number, customerEmail: string }`
+**Props**: `{ cartId: string, amountCents: number, customerEmail: string }`
+
+`amountCents` is display-only — `/api/wire-intent` derives the real amount and
+product from the cart server-side; the request body is `{ cartId, customerEmail }`.
 
 **States**: `idle` → `loading` → `BankDetails` panel (success) / error message (failure)
 

@@ -3,20 +3,22 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev":       "medusa develop",
-    "build":     "medusa build",
-    "start":     "medusa start",
-    "seed":      "medusa exec ./src/scripts/seed.ts",
+    "dev": "medusa develop",
+    "build": "medusa build",
+    "start": "medusa start",
+    "seed": "medusa exec ./src/scripts/seed.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@medusajs/medusa":          "^2.7.0",
-    "@medusajs/dashboard":       "^2.7.0",
-    "@medusajs/payment-stripe":  "^2.7.0",
-    "pg":                        "^8.13.1"
+    "@medusajs/dashboard": "^2.7.0",
+    "@medusajs/framework": "2.15.3",
+    "@medusajs/medusa": "^2.7.0",
+    "@medusajs/payment-stripe": "^2.7.0",
+    "pg": "^8.13.1"
   },
   "devDependencies": {
     "@types/node": "^20.17.9",
-    "typescript":  "^5.7.2"
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
   }
 }
