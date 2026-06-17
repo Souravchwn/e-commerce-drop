@@ -122,7 +122,7 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
           htmlFor="checkout-email"
           className="block text-2xs font-semibold uppercase tracking-widest text-s-muted mb-2"
         >
-          {tier === 'wire' ? 'Contact email *' : 'Contact email'}
+          Contact email *
         </label>
         <input
           id="checkout-email"
@@ -163,13 +163,25 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
               </button>
             </div>
           )
-        ) : clientSecret ? (
+        ) : clientSecret && emailValid ? (
           <StripeCardPayment
             cartId={cartId}
             amountCents={totalCents}
             clientSecret={clientSecret}
+            customerEmail={email.trim()}
             onSuccess={() => router.push(`/order/confirmation?cart_id=${cartId}`)}
           />
+        ) : clientSecret ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-s-muted">Enter your email above to continue to payment.</p>
+            <button
+              onClick={() => setEmailTouched(true)}
+              className="w-full bg-s-fg/30 text-s-bg text-xs font-semibold uppercase tracking-widest py-4 cursor-not-allowed"
+              disabled
+            >
+              Pay Now
+            </button>
+          </div>
         ) : (
           <div className="flex items-center justify-center gap-3 py-12">
             <div className="w-5 h-5 border-2 border-s-border border-t-s-fg animate-spin" />

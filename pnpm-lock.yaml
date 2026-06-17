@@ -121,18 +121,30 @@ importers:
 
   backend:
     dependencies:
+      '@medusajs/admin-sdk':
+        specifier: 2.15.3
+        version: 2.15.3
       '@medusajs/dashboard':
         specifier: ^2.7.0
         version: 2.15.3(@emotion/is-prop-valid@1.4.0)(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(typescript@5.9.3)
+      '@medusajs/draft-order':
+        specifier: 2.15.3
+        version: 2.15.3(@medusajs/admin-sdk@2.15.3)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@medusajs/framework':
         specifier: 2.15.3
         version: 2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0)
+      '@medusajs/icons':
+        specifier: 2.15.3
+        version: 2.15.3(react@18.3.1)
       '@medusajs/medusa':
         specifier: ^2.7.0
-        version: 2.15.3(@emotion/is-prop-valid@1.4.0)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/node@20.19.41)(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.35.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yaml@2.9.0)
+        version: 2.15.3(@emotion/is-prop-valid@1.4.0)(@medusajs/admin-sdk@2.15.3)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/node@20.19.41)(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.35.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yaml@2.9.0)
       '@medusajs/payment-stripe':
         specifier: ^2.7.0
         version: 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
+      '@medusajs/ui':
+        specifier: 4.1.13
+        version: 4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       pg:
         specifier: ^8.13.1
         version: 8.21.0
@@ -140,6 +152,15 @@ importers:
       '@types/node':
         specifier: ^20.17.9
         version: 20.19.41
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.29
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
       ts-node:
         specifier: ^10.9.2
         version: 10.9.2(@types/node@20.19.41)(typescript@5.9.3)
@@ -1828,6 +1849,9 @@ packages:
 
   '@medusajs/admin-bundler@2.15.3':
     resolution: {integrity: sha512-5vhpLwCnF+YpcY6a9jzNuIz07ZJ5zSVFEt2BXBhiCsNODjIEaUBkg1dQhY/5lHAhk2/7qubP+XR6issQg0B2BQ==}
+
+  '@medusajs/admin-sdk@2.15.3':
+    resolution: {integrity: sha512-Dn7Rff84LnG0sko1aXx8XdU/47/biHD5n7dhNUKHUpW/I4rBY0aMpMCXjKfzp1kldw0Q81sn0h/IAbIWR+7nrA==}
 
   '@medusajs/admin-shared@2.15.3':
     resolution: {integrity: sha512-JnhrOTOCZ5q5MIhOP6P2O03/LhbxZt2CBlgyiD4sKBWo9rnO2/w0IT+mQI7ATYX44p5/1v8w6rMCXI+tLOys9w==}
@@ -11901,6 +11925,11 @@ snapshots:
       - typescript
       - yaml
 
+  '@medusajs/admin-sdk@2.15.3':
+    dependencies:
+      '@medusajs/admin-shared': 2.15.3
+      zod: 4.2.0
+
   '@medusajs/admin-shared@2.15.3': {}
 
   '@medusajs/admin-vite-plugin@2.15.3(picomatch@4.0.4)(vite@5.4.21(@types/node@20.19.41))':
@@ -12121,7 +12150,7 @@ snapshots:
       - supports-color
       - tedious
 
-  '@medusajs/draft-order@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
+  '@medusajs/draft-order@2.15.3(@medusajs/admin-sdk@2.15.3)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@ariakit/react': 0.4.28(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@babel/runtime': 7.29.2
@@ -12137,6 +12166,7 @@ snapshots:
       radix-ui: 1.1.2(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react-hook-form: 7.49.1(react@18.3.1)
     optionalDependencies:
+      '@medusajs/admin-sdk': 2.15.3
       '@medusajs/cli': 2.15.3(@types/node@20.19.41)
       '@medusajs/icons': 2.15.3(react@18.3.1)
       '@medusajs/ui': 4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
@@ -12265,7 +12295,7 @@ snapshots:
     dependencies:
       '@medusajs/framework': 2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0)
 
-  '@medusajs/medusa@2.15.3(@emotion/is-prop-valid@1.4.0)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/node@20.19.41)(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.35.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yaml@2.9.0)':
+  '@medusajs/medusa@2.15.3(@emotion/is-prop-valid@1.4.0)(@medusajs/admin-sdk@2.15.3)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/node@20.19.41)(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(awilix@8.0.1)(picomatch@4.0.4)(posthog-node@5.35.1(rxjs@7.8.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(yaml@2.9.0)':
     dependencies:
       '@inquirer/checkbox': 2.5.0
       '@inquirer/confirm': 2.0.17
@@ -12287,7 +12317,7 @@ snapshots:
       '@medusajs/core-flows': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
       '@medusajs/currency': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
       '@medusajs/customer': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
-      '@medusajs/draft-order': 2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      '@medusajs/draft-order': 2.15.3(@medusajs/admin-sdk@2.15.3)(@medusajs/cli@2.15.3(@types/node@20.19.41))(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))(@medusajs/icons@2.15.3(react@18.3.1))(@medusajs/ui@4.1.13(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@types/react-dom@19.2.3(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@medusajs/event-bus-local': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
       '@medusajs/event-bus-redis': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))
       '@medusajs/file': 2.15.3(@medusajs/framework@2.15.3(@medusajs/cli@2.15.3(@types/node@20.19.41))(@types/node@20.19.41)(ioredis@5.10.1)(vite@5.4.21(@types/node@20.19.41))(zod@4.2.0))

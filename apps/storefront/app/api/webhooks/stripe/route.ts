@@ -69,9 +69,9 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 // ── Handler: payment settled ──────────────────────────────────────────────────
-// Note: there is no Medusa order to capture — Stripe is the payment record by
-// design (Medusa is catalog/inventory only). Fulfillment here means: hide the
-// 1-of-1 item everywhere and mark the sale in Supabase + Sanity.
+// Stripe is the financial source of truth. Fulfillment here means: hide the
+// 1-of-1 item everywhere, mark the sale in Supabase + Sanity, then create a
+// Medusa order (system payment provider) so the owner manages it in the admin.
 
 async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
   const { product_id } = pi.metadata
@@ -93,6 +93,14 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
     }
     await zeroProductInventory(product_id)
       .catch((err) => console.error('[stripe-webhook] inventory zero failed (non-fatal, product is drafted):', err))
+  }
+
+  // ── b. Create the Medusa order — the owner's order book in Medusa Admin ──────
+  // Non-fatal: Stripe always has the payment; this is the management-UI record.
+  // Safe on webhook retries — an already-completed cart is skipped.
+  if (pi.metadata.cart_id) {
+    const { createOrderFromStripePayment } = await import('../../../../lib/medusa-order')
+    await createOrderFromStripePayment(pi.metadata.cart_id, pi)
   }
 
   // ── c. Update reservation status to 'completed' ───────────────────────────────

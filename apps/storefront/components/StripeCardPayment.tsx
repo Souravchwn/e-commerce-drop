@@ -4,19 +4,25 @@ import { useState } from 'react'
 import {
   Elements,
   PaymentElement,
+  AddressElement,
   useStripe,
   useElements,
 } from '@stripe/react-stripe-js'
 import { getStripe } from '../lib/stripe-client'
 
 interface StripeCardPaymentProps {
-  cartId:       string
-  amountCents:  number
-  clientSecret: string
-  onSuccess:    () => void
+  cartId:        string
+  amountCents:   number
+  clientSecret:  string
+  customerEmail: string
+  onSuccess:     () => void
 }
 
-function CheckoutForm({ cartId, onSuccess }: { cartId: string; onSuccess: () => void }) {
+function CheckoutForm({ cartId, customerEmail, onSuccess }: {
+  cartId:        string
+  customerEmail: string
+  onSuccess:     () => void
+}) {
   const stripe   = useStripe()
   const elements = useElements()
   const [error,   setError]   = useState<string | null>(null)
@@ -28,10 +34,13 @@ function CheckoutForm({ cartId, onSuccess }: { cartId: string; onSuccess: () => 
     setLoading(true)
     setError(null)
 
+    // Shipping is picked up automatically from the AddressElement below;
+    // receipt_email lands on the PaymentIntent → buyer email on the order.
     const { error: stripeError } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        return_url: `${window.location.origin}/order/confirmation?cart_id=${cartId}`,
+        return_url:    `${window.location.origin}/order/confirmation?cart_id=${cartId}`,
+        receipt_email: customerEmail,
       },
     })
 
@@ -45,12 +54,24 @@ function CheckoutForm({ cartId, onSuccess }: { cartId: string; onSuccess: () => 
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <PaymentElement
-        options={{
-          layout:  'tabs',
-          wallets: { applePay: 'auto', googlePay: 'auto' },
-        }}
-      />
+      <div>
+        <p className="text-2xs font-semibold uppercase tracking-widest text-s-muted mb-2">
+          Shipping address
+        </p>
+        <AddressElement options={{ mode: 'shipping' }} />
+      </div>
+
+      <div>
+        <p className="text-2xs font-semibold uppercase tracking-widest text-s-muted mb-2">
+          Payment
+        </p>
+        <PaymentElement
+          options={{
+            layout:  'tabs',
+            wallets: { applePay: 'auto', googlePay: 'auto' },
+          }}
+        />
+      </div>
 
       {error && (
         <p className="text-xs text-s-red" role="alert">{error}</p>
@@ -105,7 +126,7 @@ function getAppearance(isDark: boolean) {
   }
 }
 
-export default function StripeCardPayment({ cartId, amountCents, clientSecret, onSuccess }: StripeCardPaymentProps) {
+export default function StripeCardPayment({ cartId, amountCents, clientSecret, customerEmail, onSuccess }: StripeCardPaymentProps) {
   // Read the class applied by the inline <script> in layout — already accurate at mount time.
   const [isDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -117,7 +138,7 @@ export default function StripeCardPayment({ cartId, amountCents, clientSecret, o
       stripe={getStripe()}
       options={{ clientSecret, appearance: getAppearance(isDark) }}
     >
-      <CheckoutForm cartId={cartId} onSuccess={onSuccess} />
+      <CheckoutForm cartId={cartId} customerEmail={customerEmail} onSuccess={onSuccess} />
     </Elements>
   )
 }

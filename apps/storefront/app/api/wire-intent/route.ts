@@ -96,9 +96,10 @@ export async function POST(req: Request): Promise<Response> {
         },
       },
       metadata: {
-        cart_id:    cartId,
-        product_id: productId,
-        tier:       'wire',
+        cart_id:        cartId,
+        product_id:     productId,
+        customer_email: customerEmail,
+        tier:           'wire',
       },
     })
 
