@@ -121,7 +121,7 @@ async function main() {
   let failed = 0
 
   for (const sp of sanityProducts) {
-    const priceInCents = Math.round(sp.price * 100)
+    const priceMajor = sp.price  // Medusa v2 amounts are major units (dollars)
 
     // Skip if already seeded (title match)
     if (existingTitles.has(sp.title)) {
@@ -156,7 +156,7 @@ async function main() {
           // 1-of-1 enforcement is via product status (draft on sale/reservation),
           // not stock levels — avoids needing stock locations on the free tier.
           manage_inventory: false,
-          prices: [{ currency_code: 'usd', amount: priceInCents }],
+          prices: [{ currency_code: 'usd', amount: priceMajor }],
         },
       ],
     })

@@ -1,7 +1,7 @@
 # Gallery Drop — AI Agent Context Index
 
 Supreme-style luxury art gallery e-commerce. 1-of-1 sculptures/antiques, $500–$25,000 per drop.
-**Stack**: Next.js 14 · Sanity v3 · Medusa v2 · Supabase · Stripe · Tailwind · pnpm/Turborepo
+**Stack**: Next.js 14 · Sanity v3 · Medusa v2 · Postgres (Docker locally / Supabase-hosted) · Stripe · Tailwind · pnpm/Turborepo
 
 ---
 
@@ -13,7 +13,7 @@ Load only the modules relevant to your task. Each file is self-contained — you
 |---|------|----------------------|
 | 00 | [`docs/context/00-architecture.md`](docs/context/00-architecture.md) | Project structure, stack, monorepo layout, run commands |
 | 01 | [`docs/context/01-environment.md`](docs/context/01-environment.md) | Env vars, secrets, what's safe to expose to browser |
-| 02 | [`docs/context/02-database.md`](docs/context/02-database.md) | Supabase schema, reservation lifecycle, `lib/db.ts` |
+| 02 | [`docs/context/02-database.md`](docs/context/02-database.md) | Postgres schema, reservation lifecycle, `lib/db.ts` |
 | 03 | [`docs/context/03-sanity.md`](docs/context/03-sanity.md) | CMS schema, GROQ queries, `lib/sanity.ts`, webhook setup |
 | 04 | [`docs/context/04-medusa.md`](docs/context/04-medusa.md) | Medusa config, product status flow, `lib/medusa.ts` |
 | 05 | [`docs/context/05-payments.md`](docs/context/05-payments.md) | Tier 1 (card) vs Tier 2 (wire), $5k threshold, Stripe setup |
@@ -49,7 +49,10 @@ Medusa: published → draft (wire hold) → published (released) | stays draft (
 ```
 apps/storefront/
   types/index.ts          ← WIRE_THRESHOLD_CENTS, all shared types
-  lib/db.ts               ← Supabase (server-only, service role)
+  lib/db.ts               ← Postgres via `pg` (server-only)
+  lib/checkout.ts         ← pre-payment availability checks (one piece/cart, not held/sold, drop started)
+  lib/catalog-sync.ts     ← Sanity → Medusa sync (admin button + Sanity webhook)
+  lib/auth.ts             ← constant-time, fail-closed secret checks
   lib/sanity.ts           ← Sanity client + GROQ queries
   lib/stripe.ts           ← Stripe server SDK + browser singleton
   lib/medusa.ts           ← Medusa JS SDK

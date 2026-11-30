@@ -10,7 +10,10 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       method: 'POST',
       body: JSON.stringify({ reservationId: req.params.id }),
     })
-    res.status(upstream.status).json(await upstream.json())
+    const text = await upstream.text()
+    let body: unknown
+    try { body = JSON.parse(text) } catch { body = { error: text || upstream.statusText } }
+    res.status(upstream.status).json(body)
   } catch (err) {
     res.status(502).json({ error: (err as Error).message })
   }

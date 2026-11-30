@@ -24,7 +24,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 function filterProducts(products: GridProduct[], filter: Filter) {
   if (filter === 'all')      return products
-  if (filter === 'live')     return products.filter((p) => ['live', 'reserved', 'admin_hold'].includes(p.status))
+  if (filter === 'live')     return products.filter((p) => p.status === 'live')
   if (filter === 'upcoming') return products.filter((p) => p.status === 'upcoming')
   if (filter === 'sold')     return products.filter((p) => p.status === 'sold')
   return products
@@ -102,7 +102,7 @@ export default function ShopGrid({ products }: { products: GridProduct[] }) {
 /* ── Hero Card (2×2 featured) ─────────────────────────────────── */
 function HeroCard({ product }: { product: GridProduct }) {
   const isSold = product.status === 'sold'
-  const isLive = ['live', 'reserved', 'admin_hold'].includes(product.status)
+  const isLive = product.status === 'live'
 
   return (
     <Link
@@ -167,7 +167,7 @@ function HeroCard({ product }: { product: GridProduct }) {
 /* ── Regular Product Card ─────────────────────────────────────── */
 function ProductCard({ product }: { product: GridProduct }) {
   const isSold = product.status === 'sold'
-  const isLive = ['live', 'reserved', 'admin_hold'].includes(product.status)
+  const isLive = product.status === 'live'
 
   return (
     <Link

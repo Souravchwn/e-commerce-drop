@@ -56,7 +56,7 @@ export default async function SeasonPage({ params }: { params: { season: string 
             {!allSold && (
               <span className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-widest text-s-red">
                 <span className="w-1.5 h-1.5 bg-s-red rounded-full animate-pulse-dot" />
-                {products.filter((p) => !['sold'].includes(p.status)).length} available
+                {products.filter((p) => p.status === 'live').length} available
               </span>
             )}
             {allSold && (
@@ -80,7 +80,7 @@ export default async function SeasonPage({ params }: { params: { season: string 
             ? urlFor(product.images[0]).width(600).height(600).url()
             : null
           const isSold = product.status === 'sold'
-          const isLive = ['live', 'reserved', 'admin_hold'].includes(product.status)
+          const isLive = product.status === 'live'
 
           return (
             <Link

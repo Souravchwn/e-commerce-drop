@@ -7,7 +7,7 @@
 ---
 
 ## Configuration
-- **Database**: Supabase PostgreSQL via `DATABASE_URL`, SSL enforced in production
+- **Database**: Postgres via `DATABASE_URL` (local: Docker `medusa` DB on :55432). TLS on for non-localhost hosts
 - **Payment provider**: `medusa-payment-stripe` (official plugin)
 - **Stripe `capture: true`** — auto-captures Tier 1 card payments
 
@@ -65,3 +65,9 @@ When `payment_intent.succeeded` fires:
 
 There is **no Medusa order**: carts are never completed in Medusa. Stripe is the
 payment/order record; Medusa is catalog + cart pricing only.
+
+
+## Money units
+Medusa v2 stores amounts in **major units** (`4200` = $4,200.00). Sanity `price` is
+whole dollars and is written to Medusa as-is. Stripe and `WIRE_THRESHOLD_CENTS` use
+cents — convert only with `medusaAmountToCents()` from `types/index.ts`.

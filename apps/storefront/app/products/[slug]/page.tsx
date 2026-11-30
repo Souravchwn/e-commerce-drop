@@ -10,7 +10,7 @@ import {
 import AddToCart from '../../../components/AddToCart'
 import ProductImageGallery from '../../../components/ProductImageGallery'
 import Footer from '../../../components/Footer'
-import type { SanityProduct } from '../../../types'
+import { HIDDEN_STATUSES, type SanityProduct } from '../../../types'
 
 const getProduct = unstable_cache(
   (slug: string) => sanityClient.fetch<SanityProduct>(PRODUCT_BY_SLUG_QUERY, { slug }),
@@ -38,7 +38,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
   const images = product.images ?? []
   const isSold = product.status === 'sold'
-  const isLive = ['live', 'reserved', 'admin_hold'].includes(product.status)
+  const isLive = product.status === 'live'
+  // Wire-held pieces: never purchasable, never advertised as available (Boundary 2)
+  const isHeld = HIDDEN_STATUSES.includes(product.status)
 
   const imageData = images.map((img, i) => ({
     url: urlFor(img).width(1400).height(1400).url(),
@@ -107,6 +109,10 @@ export default async function ProductPage({ params }: { params: { slug: string }
                 </div>
                 <p className="text-xs text-s-muted text-center">This piece has found its home.</p>
               </div>
+            ) : isHeld ? (
+              <div className="w-full border border-s-border py-4 text-center">
+                <span className="text-xs font-bold uppercase tracking-widest text-s-muted">Currently unavailable</span>
+              </div>
             ) : (
               <AddToCart
                 dropDate={product.dropDate}
@@ -116,7 +122,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </div>
 
           {/* ── Payment note ────────────────────────────────── */}
-          {!isSold && (
+          {!isSold && !isHeld && (
             <div className="px-5 py-3 bg-s-bg-sub border-b border-s-border flex items-center gap-2">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-s-muted flex-shrink-0">
                 <rect x="1" y="3" width="10" height="8" rx="0" stroke="currentColor" strokeWidth="1"/>
@@ -135,8 +141,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
             <div className="px-5 py-5 border-b border-s-border">
               <p className="text-2xs font-bold uppercase tracking-widest text-s-muted mb-3">About this piece</p>
               <div className="prose prose-sm max-w-none text-s-fg [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-s-fg">
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <PortableText value={product.description as any[]} />
+                <PortableText value={product.description as Parameters<typeof PortableText>[0]['value']} />
               </div>
             </div>
           )}

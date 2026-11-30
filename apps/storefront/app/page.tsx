@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { sanityClient, ALL_PRODUCTS_QUERY, urlFor } from '../lib/sanity'
-import type { SanityProductListItem } from '../types'
+import { HIDDEN_STATUSES, type SanityProductListItem } from '../types'
 import ShopGrid from '../components/ShopGrid'
 import Footer from '../components/Footer'
 import type { GridProduct } from '../components/ShopGrid'
@@ -14,7 +14,8 @@ const getProducts = unstable_cache(
 export default async function HomePage() {
   const raw = await getProducts().catch(() => [] as SanityProductListItem[])
 
-  const products: GridProduct[] = raw.map((p) => ({
+  // Wire-held pieces (reserved / admin_hold) are hidden from the storefront (Boundary 2).
+  const products: GridProduct[] = raw.filter((p) => !HIDDEN_STATUSES.includes(p.status)).map((p) => ({
     _id:      p._id,
     title:    p.title,
     slug:     p.slug,
@@ -23,9 +24,7 @@ export default async function HomePage() {
     imageUrl: p.images?.[0] ? urlFor(p.images[0]).width(800).height(800).url() : null,
   }))
 
-  const liveCount = products.filter((p) =>
-    ['live', 'reserved', 'admin_hold'].includes(p.status),
-  ).length
+  const liveCount = products.filter((p) => p.status === 'live').length
 
   return (
     <main>

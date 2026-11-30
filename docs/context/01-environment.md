@@ -20,8 +20,6 @@ Config lives in:
 | `STRIPE_SECRET_KEY` | server API routes only | Stripe Node SDK | **NEVER expose to browser** |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | browser | Stripe.js initialization | Public (browser) |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | Signature verification (`whsec_...`) | Server only |
-| `SUPABASE_URL` | server API routes | Supabase project URL | Server only |
-| `SUPABASE_SERVICE_ROLE_KEY` | server API routes only | Bypasses RLS | **NEVER expose to browser** |
 | `ADMIN_API_SECRET` | `/api/admin/*` | Bearer token for admin endpoints | Server only |
 | `ADMIN_EMAIL` | cron job | Receives wire-expiry notification emails | Server only |
 | `CRON_SECRET` | cron routes | Vercel injects automatically for scheduled invocations | Server only |
@@ -29,10 +27,12 @@ Config lives in:
 | `RESEND_FROM_EMAIL` | cron job | From address for admin emails | Server only |
 | `BACKUP_ENCRYPTION_KEY` | backup cron | 64-char hex AES-256 key | Server only |
 | `BACKUP_DESTINATION_WEBHOOK` | backup cron | POST endpoint receiving encrypted backup blob | Server only |
-| `DATABASE_URL` | Medusa backend + backup cron | Supabase PostgreSQL connection string | Server only |
+| `DATABASE_URL` | storefront `lib/db.ts` + backup cron (app DB); `backend/.env` (Medusa DB — a separate database) | Postgres connection string. Local: Docker (`docker compose up -d`) | Server only |
+| `DATABASE_SSL` / `DATABASE_SSL_REJECT_UNAUTHORIZED` | `lib/db.ts`, Medusa config | TLS control; auto-off for localhost | Server only |
 
 ## Security Rules
 - Variables prefixed `NEXT_PUBLIC_` are embedded in the browser bundle — **never put secrets there**
-- `SUPABASE_SERVICE_ROLE_KEY` bypasses all RLS — server-only imports only (`lib/db.ts`)
+- `lib/db.ts` holds a direct Postgres pool — server-only imports only
+- Shared-secret checks go through `lib/auth.ts` (constant-time, fail closed when the env var is unset or < 16 chars)
 - `MEDUSA_SERVICE_PASSWORD` and `STRIPE_SECRET_KEY` must never appear in client components
 - Medusa admin calls go through `lib/medusa-admin.ts` (JWT service-user login, cached ~50min). Secret API keys (`sk_...`) returned 401 against admin HTTP routes in Medusa 2.15.3, so JWT is the working auth. Create the service user with: `npx medusa user -e <email> -p <password>` in `backend/`

@@ -1,6 +1,17 @@
-# Database — Supabase PostgreSQL
+# Database — PostgreSQL
 
-Migrations live in `supabase/migrations/` — run in order via Supabase SQL Editor.
+Migrations live in `supabase/migrations/` — run in order against the app database.
+Locally `docker compose up -d` creates the `gallery` (storefront) and `medusa`
+databases on `localhost:55432` and applies every migration on first start
+(`docker compose down -v` to reset). In production any Postgres works,
+e.g. Supabase via its SQL editor.
+
+**Double-sell guarantee:** the unique partial index
+`idx_reservations_product_active` (product_id WHERE status IN reserved,
+admin_hold, completed) means only ONE row can own a piece. Wire holds claim it in
+`/api/wire-intent` before the Stripe PI exists; card sales claim it in the
+Stripe webhook (insert a `completed` row). A payment that loses the claim is
+auto-refunded and the owner is emailed.
 
 ---
 
@@ -50,13 +61,16 @@ processed_at     TIMESTAMPTZ
 ---
 
 ## Lib Functions (`lib/db.ts`)
-Server-side only — uses `SUPABASE_SERVICE_ROLE_KEY`.
+Server-side only — direct `pg` pool on `DATABASE_URL`. No Supabase client / anon key.
 
-| Export | Signature | Notes |
-|--------|-----------|-------|
-| `supabase` | Supabase client | Service role, bypasses RLS |
-| `insertReservation()` | `(data) => Promise<void>` | Inserts into `product_reservations` |
-| `getReservationByStripePI()` | `(piId) => Promise<ProductReservation>` | Lookup by PaymentIntent ID |
-| `updateReservationStatus()` | `(id, status) => Promise<void>` | Updates status field |
-| `isWebhookEventProcessed()` | `(eventId) => Promise<boolean>` | Checks idempotency table |
-| `markWebhookEventProcessed()` | `(eventId, type) => Promise<void>` | Inserts to idempotency table |
+| Export | Notes |
+|--------|-------|
+| `query()`, `withTransaction()` | raw access |
+| `insertReservation()` | returns the row; throws `23505` on claim conflict (`isUniqueViolation`) |
+| `getReservationById()` / `getReservationByStripePI()` | lookups |
+| `getActiveReservationForProduct()` / `getActiveReservationProductIds()` | availability |
+| `transitionReservation(id, from, to)` | compare-and-set status change; `null` if the row moved first |
+| `setReservationPaymentIntent()` / `deleteUnpaidReservation()` | wire-intent claim bookkeeping |
+| `countRecentWireHolds()` | wire-intent rate limiting (per email / per IP, 24h) |
+| `listReservations()` / `listExpiredReservations()` | admin list, expiry cron |
+| `isWebhookEventProcessed()` / `markWebhookEventProcessed()` | Boundary 1 idempotency (DB errors throw → Stripe retries) |

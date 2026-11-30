@@ -18,6 +18,8 @@ Creates a Stripe wire PaymentIntent and atomically reserves inventory.
 ```
 **SECURITY**: amount and product are derived server-side from the Medusa cart.
 Client-supplied `amountCents`/`productId` are ignored — never reintroduce them.
+Both payment routes call `loadPurchasableCart()` (`lib/checkout.ts`) first: exactly one line item,
+product still published in Medusa, no active reservation, Sanity `live`, drop date passed → else 4xx.
 
 **Response**:
 ```typescript

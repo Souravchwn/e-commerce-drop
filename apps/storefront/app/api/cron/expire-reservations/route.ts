@@ -1,104 +1,62 @@
 import { NextResponse } from 'next/server'
-import { supabase }     from '../../../../lib/db'
-import type { ProductReservation } from '../../../../types'
+import { listExpiredReservations, transitionReservation } from '../../../../lib/db'
+import { hasBearer } from '../../../../lib/auth'
+import { notifyAdmin } from '../../../../lib/notify'
 
 export const runtime = 'nodejs'
 
 // Vercel Cron — runs every hour (see vercel.json).
-// Finds reservations that have passed their 48-hour expiry and transitions
-// them to 'admin_hold'. This NEVER automatically releases items back to the
-// storefront (Boundary 2 — anti-double-sell system).
-//
-// The store owner receives an email and must manually verify their banking
-// dashboard before calling POST /api/admin/release-item to restore stock.
+// Moves reservations past their 48-hour expiry to 'admin_hold'. This NEVER
+// releases items back to the storefront (Boundary 2 — anti-double-sell).
+// The owner is emailed and must verify the bank dashboard before calling
+// POST /api/admin/release-item.
 export async function GET(req: Request): Promise<Response> {
-  // Vercel adds the CRON_SECRET to scheduled invocations automatically
-  const auth = req.headers.get('Authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new Response('Unauthorized', { status: 401 })
+  // Vercel sends `Authorization: Bearer $CRON_SECRET` on scheduled invocations
+  if (!hasBearer(req, 'CRON_SECRET')) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Find all reservations that are 'reserved' and whose 48-hour window has passed
-  const now = new Date().toISOString()
-  const { data: expired, error } = await supabase
-    .from('product_reservations')
-    .select('*')
-    .eq('status', 'reserved')
-    .lt('expires_at', now)
-    .returns<ProductReservation[]>()
-
-  if (error) {
-    console.error('[expire-reservations] DB query failed:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  const now = new Date()
+  let expired
+  try {
+    expired = await listExpiredReservations(now)
+  } catch (err) {
+    console.error('[expire-reservations] DB query failed:', err)
+    return NextResponse.json({ error: 'Database error' }, { status: 500 })
   }
 
-  const results: { id: string; status: 'admin_hold' | 'error'; productId: string }[] = []
+  const results: { id: string; status: 'admin_hold' | 'skipped' | 'error'; productId: string }[] = []
 
-  for (const reservation of expired ?? []) {
+  for (const reservation of expired) {
     try {
-      // ── Transition: reserved → admin_hold ────────────────────────────────────
-      // NOT released — the owner must verify the banking dashboard first
-      await supabase
-        .from('product_reservations')
-        .update({
-          status:            'admin_hold',
-          admin_notified_at: now,
-        })
-        .eq('id', reservation.id)
-
-      // ── Send admin notification email (Resend free tier) ──────────────────────
-      const adminEmail = process.env.ADMIN_EMAIL
-      const resendKey  = process.env.RESEND_API_KEY
-      const fromEmail  = process.env.RESEND_FROM_EMAIL ?? 'noreply@gallerydrop.com'
-
-      if (adminEmail && resendKey) {
-        await fetch('https://api.resend.com/emails', {
-          method:  'POST',
-          headers: {
-            Authorization:  `Bearer ${resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from:    fromEmail,
-            to:      adminEmail,
-            subject: `[ACTION REQUIRED] Wire reservation expired — ${reservation.product_id}`,
-            html: `
-              <h2>Wire Reservation Expired</h2>
-              <p>A 48-hour international wire hold has expired without confirmed payment.</p>
-              <table cellpadding="8" style="border-collapse:collapse;font-family:monospace;">
-                <tr><td><strong>Reservation ID</strong></td><td>${reservation.id}</td></tr>
-                <tr><td><strong>Product ID</strong></td><td>${reservation.product_id}</td></tr>
-                <tr><td><strong>Cart ID</strong></td><td>${reservation.cart_id}</td></tr>
-                <tr><td><strong>Stripe PI</strong></td><td>${reservation.stripe_pi_id ?? '—'}</td></tr>
-                <tr><td><strong>Reserved At</strong></td><td>${reservation.reserved_at}</td></tr>
-                <tr><td><strong>Expired At</strong></td><td>${reservation.expires_at}</td></tr>
-              </table>
-              <p><strong>Next steps:</strong></p>
-              <ol>
-                <li>Log in to your banking dashboard and verify whether the wire has cleared.</li>
-                <li>
-                  If the wire has NOT arrived and you want to release the item back to the
-                  storefront, call:<br/>
-                  <code>POST /api/admin/release-item</code> with
-                  <code>{ "reservationId": "${reservation.id}" }</code>
-                </li>
-                <li>
-                  If the wire HAS arrived (wires can take up to 3 business days), do NOT
-                  release — the Stripe webhook will fulfil the order automatically once
-                  the payment settles.
-                </li>
-              </ol>
-              <p style="color:#991b1b;">
-                <strong>Do not release the item if there is any possibility the wire will
-                still clear. Releasing and then receiving the wire will result in a
-                double-sale situation.</strong>
-              </p>
-            `,
-          }),
-        }).catch((err) =>
-          console.error('[expire-reservations] Resend API failed:', err),
-        )
+      // Compare-and-set: if the webhook completed it meanwhile, leave it alone.
+      const moved = await transitionReservation(reservation.id, 'reserved', 'admin_hold', {
+        admin_notified_at: now.toISOString(),
+      })
+      if (!moved) {
+        results.push({ id: reservation.id, status: 'skipped', productId: reservation.product_id })
+        continue
       }
+
+      await notifyAdmin(
+        `[ACTION REQUIRED] Wire reservation expired — ${reservation.product_id}`,
+        {
+          'Reservation ID': reservation.id,
+          'Product ID':     reservation.product_id,
+          'Buyer email':    reservation.customer_email ?? null,
+          'Cart ID':        reservation.cart_id,
+          'Stripe PI':      reservation.stripe_pi_id ?? null,
+          'Reserved at':    reservation.reserved_at,
+          'Expired at':     reservation.expires_at,
+        },
+        `<p><strong>Next steps:</strong></p>
+         <ol>
+           <li>Check Stripe / your bank: has the wire cleared? Wires can take 3 business days.</li>
+           <li>If it HAS arrived, do nothing — the Stripe webhook fulfils the order automatically.</li>
+           <li>If it has NOT arrived and you want the piece back on sale, use <em>Release</em> in the
+               Medusa Admin → Gallery page. Releasing cancels the buyer's bank instructions first.</li>
+         </ol>`,
+      )
 
       results.push({ id: reservation.id, status: 'admin_hold', productId: reservation.product_id })
     } catch (err) {
@@ -107,6 +65,7 @@ export async function GET(req: Request): Promise<Response> {
     }
   }
 
-  console.log(`[expire-reservations] Processed ${results.length} expired reservation(s)`)
-  return NextResponse.json({ processed: results.length, results })
+  const failed = results.filter((r) => r.status === 'error').length
+  console.log(`[expire-reservations] Processed ${results.length} expired reservation(s), ${failed} failed`)
+  return NextResponse.json({ processed: results.length, failed, results }, { status: failed ? 500 : 200 })
 }

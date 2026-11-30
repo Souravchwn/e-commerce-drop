@@ -15,6 +15,9 @@ export interface SanityDimensions {
 
 export type ProductStatus = 'upcoming' | 'live' | 'reserved' | 'admin_hold' | 'sold'
 
+/** Statuses that must never be shown or sold on the storefront (wire holds — Boundary 2). */
+export const HIDDEN_STATUSES: ProductStatus[] = ['reserved', 'admin_hold']
+
 export interface SanityProduct {
   _id:              string
   title:            string
@@ -47,6 +50,14 @@ export interface SanityProductListItem {
 export const WIRE_THRESHOLD_CENTS = 500_000 // $5,000.00
 
 export type CartTier = 'card' | 'wire'
+
+/**
+ * Medusa v2 stores amounts in MAJOR units (4200 = $4,200.00). Stripe and the
+ * tier threshold use cents. Convert at the boundary — only here.
+ */
+export function medusaAmountToCents(amount: number | null | undefined): number {
+  return Math.round((amount ?? 0) * 100)
+}
 
 export function getCartTier(totalCents: number): CartTier {
   return totalCents >= WIRE_THRESHOLD_CENTS ? 'wire' : 'card'

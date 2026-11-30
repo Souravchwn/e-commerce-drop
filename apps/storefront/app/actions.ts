@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { medusa, getOrCreateCart, addLineItem } from '../lib/medusa'
+import { medusa, getOrCreateCart, addLineItem, removeLineItem } from '../lib/medusa'
 
 /**
  * Server Action: create/retrieve cart, add the product's first Medusa variant,
@@ -39,10 +39,13 @@ export async function addToCartAction(medusaProductId: string): Promise<void> {
         const variantId   = (product as { variants?: { id: string }[] })?.variants?.[0]?.id
 
         if (variantId) {
-          // Guard: skip if this variant is already in the cart (1-of-1 idempotency)
-          const alreadyInCart = (cart.items as { variant_id: string }[] | undefined)
-            ?.some((item) => item.variant_id === variantId)
-          if (!alreadyInCart) {
+          // One piece per checkout: the payment, reservation and webhook all
+          // operate on a single 1-of-1 item. Adding a piece replaces any other.
+          const items = (cart.items ?? []) as { id: string; variant_id: string | null }[]
+          for (const item of items) {
+            if (item.variant_id !== variantId) await removeLineItem(cart.id, item.id)
+          }
+          if (!items.some((item) => item.variant_id === variantId)) {
             await addLineItem(cart.id, variantId)
           }
         } else {
@@ -60,5 +63,18 @@ export async function addToCartAction(medusaProductId: string): Promise<void> {
     console.error('[addToCart] Cart create/retrieve failed:', err)
   }
 
+  redirect('/cart')
+}
+
+/** Server Action: remove a line item from the current cart. */
+export async function removeFromCartAction(lineItemId: string): Promise<void> {
+  const cartId = cookies().get('medusa_cart_id')?.value
+  if (cartId && lineItemId) {
+    try {
+      await removeLineItem(cartId, lineItemId)
+    } catch (err) {
+      console.error('[removeFromCart] failed:', err)
+    }
+  }
   redirect('/cart')
 }

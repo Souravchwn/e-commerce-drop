@@ -1,0 +1,45 @@
+# Local development infrastructure.
+#   docker compose up -d
+#
+# Postgres hosts two databases:
+#   medusa   — Medusa v2 backend (backend/.env DATABASE_URL)
+#   gallery  — storefront app tables: reservations, webhook idempotency
+#              (apps/storefront/.env.local DATABASE_URL). Initialised from
+#              supabase/migrations/*.sql on first start.
+#
+# Non-default host ports so this never collides with other local Postgres/Redis.
+name: gallery-drop
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gallery
+      POSTGRES_PASSWORD: gallery
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./supabase/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gallery -d gallery"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

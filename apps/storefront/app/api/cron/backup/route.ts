@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createCipheriv, randomBytes } from 'node:crypto'
 import { Client } from 'pg'
+import { hasBearer } from '../../../../lib/auth'
 
 export const runtime = 'nodejs'
 // Allow up to 5 minutes — a full pg dump can take time on free tier
@@ -23,8 +24,7 @@ export const maxDuration = 300
 //   const plain = Buffer.concat([decipher.update(ct), decipher.final()])
 export async function GET(req: Request): Promise<Response> {
   // Verify Vercel cron secret
-  const auth = req.headers.get('Authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!hasBearer(req, 'CRON_SECRET')) {
     return new Response('Unauthorized', { status: 401 })
   }
 
@@ -46,7 +46,8 @@ export async function GET(req: Request): Promise<Response> {
     )
   }
 
-  const client = new Client({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } })
+  const isLocal = /localhost|127\.0\.0\.1/.test(databaseUrl)
+  const client  = new Client({ connectionString: databaseUrl, ssl: isLocal ? false : { rejectUnauthorized: false } })
 
   try {
     await client.connect()
@@ -120,10 +121,7 @@ export async function GET(req: Request): Promise<Response> {
     })
   } catch (err) {
     console.error('[backup] Failed:', err)
-    return NextResponse.json(
-      { error: String(err) },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: 'Backup failed — check server logs' }, { status: 500 })
   } finally {
     await client.end().catch(() => {})
   }

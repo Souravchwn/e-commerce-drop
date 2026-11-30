@@ -1,61 +1,43 @@
-import { NextResponse } from 'next/server'
+import { NextResponse }  from 'next/server'
 import { revalidateTag } from 'next/cache'
+import { secretMatches } from '../../../../lib/auth'
+import { fetchCatalogItem, loadSyncContext, syncOne, type SyncResult } from '../../../../lib/catalog-sync'
 
 export const runtime = 'nodejs'
 
 // Sanity fires this webhook when a product is published or updated.
-// We sync it to Medusa and bust the Next.js cache.
+// The body is used only to learn WHICH document changed — the product itself is
+// re-read from Sanity (published perspective) and synced with the same logic as
+// the admin "Sync" button, so title, price and visibility all stay in step.
 export async function POST(req: Request): Promise<Response> {
-  // Validate the shared secret Sanity sends as a header
-  const secret = req.headers.get('x-sanity-webhook-secret')
-  if (secret !== process.env.SANITY_WEBHOOK_SECRET) {
-    return new Response('Unauthorized', { status: 401 })
+  if (!secretMatches(req.headers.get('x-sanity-webhook-secret'), process.env.SANITY_WEBHOOK_SECRET)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { _id: string; _type: string; title?: string; price?: number; medusaProductId?: string }
+  let body: { _id?: string; _type?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  if (body._type !== 'product') {
+  if (body._type !== 'product' || typeof body._id !== 'string') {
     return NextResponse.json({ skipped: true })
   }
 
-  // Sync to Medusa: create product if it doesn't exist, otherwise update it
-  const { medusaAdminFetch } = await import('../../../../lib/medusa-admin')
-  if (body.medusaProductId) {
-    // Update existing Medusa product
-    await medusaAdminFetch(`/admin/products/${body.medusaProductId}`, {
-      method: 'POST',
-      body:   JSON.stringify({ title: body.title }),
-    }).catch(console.error)
-  } else {
-    // Create new Medusa product and write the ID back to Sanity
-    const res = await medusaAdminFetch('/admin/products', {
-      method: 'POST',
-      body: JSON.stringify({
-        title:  body.title,
-        status: 'draft',
-        variants: [
-          {
-            title: 'Default',
-            prices: [{ currency_code: 'usd', amount: (body.price ?? 0) * 100 }],
-          },
-        ],
-      }),
-    }).catch((err) => { console.error('[sanity-webhook] Medusa create failed:', err); return null })
-    if (res?.ok) {
-      const { product } = await res.json()
-      // Write Medusa product ID back to Sanity
-      const { patchMedusaProductId } = await import('../../../../lib/sanity')
-      await patchMedusaProductId(body._id, product.id).catch(console.error)
+  try {
+    const sp = await fetchCatalogItem(body._id)
+    if (!sp || !sp.title || sp.price == null) {
+      revalidateTag('products')
+      return NextResponse.json({ skipped: true, reason: 'not published or incomplete' })
     }
+    const out: SyncResult = { created: [], updated: [], warnings: [] }
+    await syncOne(sp, await loadSyncContext(), out)
+    revalidateTag('products')
+    return NextResponse.json({ synced: true, ...out })
+  } catch (err) {
+    console.error('[sanity-webhook] sync failed:', err)
+    // 500 → Sanity retries the delivery
+    return NextResponse.json({ error: 'Sync failed' }, { status: 500 })
   }
-
-  // Bust cache
-  revalidateTag('products')
-
-  return NextResponse.json({ synced: true })
 }

@@ -13,7 +13,8 @@ export async function getOrCreateCart(cartId?: string) {
   if (cartId) {
     try {
       const { cart } = await medusa.store.cart.retrieve(cartId)
-      return cart
+      // A cart that already became an order can't take new items — start fresh.
+      if (!(cart as { completed_at?: string | null }).completed_at) return cart
     } catch {
       // Cart expired or not found in Medusa — fall through to create a fresh one
     }
@@ -29,6 +30,11 @@ export async function addLineItem(cartId: string, variantId: string) {
     quantity:   1,
   })
   return cart
+}
+
+/** Remove a line item from the cart. */
+export async function removeLineItem(cartId: string, lineItemId: string) {
+  await medusa.store.cart.deleteLineItem(cartId, lineItemId)
 }
 
 /** Retrieve a full cart with totals. */

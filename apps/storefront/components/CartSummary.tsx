@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import StripeCardPayment from './StripeCardPayment'
 import WirePaymentModule from './WirePaymentModule'
 import { getCart } from '../lib/medusa'
-import { getCartTier, WIRE_THRESHOLD_CENTS } from '../types'
+import { removeFromCartAction } from '../app/actions'
+import { getCartTier, medusaAmountToCents, WIRE_THRESHOLD_CENTS } from '../types'
 
 interface CartSummaryProps {
   cartId:        string
@@ -32,8 +33,9 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
       try {
         const data = await getCart(cartId)
         setCart(data)
+        if (!data.items?.length) return
 
-        const totalCents = data.total ?? 0
+        const totalCents = medusaAmountToCents(data.total)
 
         if (getCartTier(totalCents) === 'card') {
           // Amount and product are derived server-side from the cart
@@ -78,7 +80,16 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
     )
   }
 
-  const totalCents = cart.total ?? 0
+  if (!cart.items?.length) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-16 px-4">
+        <p className="text-sm text-s-fg font-semibold">Your cart is empty.</p>
+        <a href="/" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to shop</a>
+      </div>
+    )
+  }
+
+  const totalCents = medusaAmountToCents(cart.total)
   const tier       = getCartTier(totalCents)
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -95,8 +106,17 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
           >
             <span className="text-sm text-s-fg leading-snug flex-1">{item.title}</span>
             <span className="text-sm font-semibold tabular-nums text-s-fg whitespace-nowrap shrink-0">
-              {formatUSD(item.unit_price ?? 0)}
+              {formatUSD(medusaAmountToCents(item.unit_price))}
             </span>
+            <form action={removeFromCartAction.bind(null, item.id)}>
+              <button
+                type="submit"
+                className="text-2xs uppercase tracking-widest text-s-muted hover:text-s-red transition-colors"
+                aria-label={`Remove ${item.title} from cart`}
+              >
+                Remove
+              </button>
+            </form>
           </div>
         ))}
       </div>

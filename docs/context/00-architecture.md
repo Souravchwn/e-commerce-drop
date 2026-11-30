@@ -9,7 +9,7 @@ Supreme-style luxury art gallery e-commerce. Each drop: 1–3 unique sculptures/
 | Storefront + API routes | Next.js 14 App Router |
 | CMS | Sanity Studio v3 |
 | Inventory / Orders / Cart | Medusa v2 |
-| Database | Supabase PostgreSQL |
+| Database | PostgreSQL — Docker locally (`docker compose up -d`), Supabase-hosted in prod |
 | Payments | Stripe |
 | Styling | Tailwind CSS |
 | Monorepo | pnpm + Turborepo |

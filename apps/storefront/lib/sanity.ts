@@ -11,6 +11,10 @@ export const sanityClient = createClient({
   token: typeof window === 'undefined' ? process.env.SANITY_API_TOKEN : undefined,
 })
 
+// Uncached, published-only reads for decisions that must not be stale
+// (availability checks before taking money, webhook fulfilment).
+export const sanityFresh = sanityClient.withConfig({ useCdn: false, perspective: 'published' })
+
 const builder = imageUrlBuilder(sanityClient)
 
 export function urlFor(source: SanityImageAsset) {
@@ -20,7 +24,7 @@ export function urlFor(source: SanityImageAsset) {
 // ── GROQ Queries ──────────────────────────────────────────────────────────────
 
 export const ALL_PRODUCTS_QUERY = `
-  *[_type == "product"] | order(dropDate desc) {
+  *[_type == "product" && !(_id in path("drafts.**"))] | order(dropDate desc) {
     _id,
     title,
     "slug": { "current": slug.current },
@@ -32,7 +36,7 @@ export const ALL_PRODUCTS_QUERY = `
 `
 
 export const PRODUCT_BY_SLUG_QUERY = `
-  *[_type == "product" && slug.current == $slug][0] {
+  *[_type == "product" && slug.current == $slug && !(_id in path("drafts.**"))][0] {
     _id,
     title,
     "slug": { "current": slug.current },
@@ -50,11 +54,12 @@ export const PRODUCT_BY_SLUG_QUERY = `
 `
 
 export const ALL_PRODUCT_SLUGS_QUERY = `
-  *[_type == "product"] { "slug": slug.current }
+  *[_type == "product" && !(_id in path("drafts.**"))] { "slug": slug.current }
 `
 
+// Excludes wire-held pieces (reserved / admin_hold) — hidden from the storefront.
 export const ALL_PRODUCTS_FOR_PREVIEWS_QUERY = `
-  *[_type == "product"] | order(dropDate desc) {
+  *[_type == "product" && !(_id in path("drafts.**")) && !(status in ["reserved", "admin_hold"])] | order(dropDate desc) {
     _id,
     title,
     "slug": { "current": slug.current },
@@ -64,6 +69,22 @@ export const ALL_PRODUCTS_FOR_PREVIEWS_QUERY = `
     status
   }
 `
+
+/** Published Sanity product linked to a Medusa product, read without CDN. */
+export async function getSanityProductByMedusaId(medusaProductId: string) {
+  return sanityFresh.fetch<{ _id: string; title: string; status: string; dropDate: string | null } | null>(
+    `*[_type == "product" && medusaProductId == $id && !(_id in path("drafts.**"))][0]{ _id, title, status, dropDate }`,
+    { id: medusaProductId },
+  )
+}
+
+/** Sets the Sanity status of the product linked to a Medusa product. Returns false if none is linked. */
+export async function setStatusByMedusaId(medusaProductId: string, status: string): Promise<boolean> {
+  const sp = await getSanityProductByMedusaId(medusaProductId)
+  if (!sp) return false
+  await updateProductStatus(sp._id, status)
+  return true
+}
 
 // ── Mutations (server-side only) ──────────────────────────────────────────────
 
