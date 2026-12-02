@@ -9,6 +9,14 @@ const nextConfig = {
       },
     ],
   },
+  // Old routes from before drops existed.
+  async redirects() {
+    return [
+      { source: '/previews',         destination: '/drop',   permanent: false },
+      { source: '/previews/:season', destination: '/drop',   permanent: false },
+      { source: '/mailing',          destination: '/alerts', permanent: false },
+    ]
+  },
   experimental: {
     serverComponentsExternalPackages: ['pg'],
   },

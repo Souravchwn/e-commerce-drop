@@ -33,7 +33,15 @@ function filterProducts(products: GridProduct[], filter: Filter) {
   return filter === 'all' ? products : products.filter((p) => p.status === filter)
 }
 
-export default function ShopGrid({ products }: { products: GridProduct[] }) {
+export default function ShopGrid({
+  products,
+  eyebrow = 'The collection',
+  heading = <>All <span className="italic text-s-red">works</span></>,
+}: {
+  products: GridProduct[]
+  eyebrow?: string
+  heading?: React.ReactNode
+}) {
   const [filter, setFilter] = useState<Filter>('all')
   const filtered = filterProducts(products, filter)
 
@@ -43,11 +51,11 @@ export default function ShopGrid({ products }: { products: GridProduct[] }) {
       <div className="px-5 sm:px-10 pt-16 pb-8 max-w-[1500px] mx-auto flex flex-wrap items-end justify-between gap-6">
         <Reveal>
           <p className="text-2xs font-semibold uppercase tracking-[0.25em] text-s-muted mb-3 flex items-center gap-2">
-            <span className="w-6 h-px bg-s-red" /> The collection
+            <span className="w-6 h-px bg-s-red" /> {eyebrow}
           </p>
-          <h2 className="font-serif text-5xl sm:text-[72px] leading-[0.95] tracking-[-0.02em] text-s-fg">
-            Works <span className="italic text-s-red">in</span> this drop
-          </h2>
+          <h1 className="font-serif text-5xl sm:text-[72px] leading-[0.95] tracking-[-0.02em] text-s-fg">
+            {heading}
+          </h1>
         </Reveal>
         <p className="text-xs text-s-muted max-w-xs">
           {products.length} pieces · each one of one, with certificate of authenticity and crated shipping.
@@ -87,23 +95,27 @@ export default function ShopGrid({ products }: { products: GridProduct[] }) {
           </button>
         </div>
       ) : (
-        <div
-          key={filter /* replay the reveal when the filter changes */}
-          className="max-w-[1500px] mx-auto px-5 sm:px-10 py-12 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-x-6 sm:gap-x-10 gap-y-14 sm:gap-y-20"
-        >
-          {filtered.map((product, i) => (
-            <Reveal key={product._id} delay={(i % 3) * 110} className={i % 3 === 1 ? 'lg:mt-16' : ''}>
-              <ArtworkCard product={product} />
-            </Reveal>
-          ))}
-        </div>
+        <ArtworkGrid key={filter /* replay the reveal when the filter changes */} products={filtered} />
       )}
     </section>
   )
 }
 
+/** Staggered three-column gallery wall of artwork cards. */
+export function ArtworkGrid({ products }: { products: GridProduct[] }) {
+  return (
+    <div className="max-w-[1500px] mx-auto px-5 sm:px-10 py-12 grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-x-6 sm:gap-x-10 gap-y-14 sm:gap-y-20">
+      {products.map((product, i) => (
+        <Reveal key={product._id} delay={(i % 3) * 110} className={i % 3 === 1 ? 'lg:mt-16' : ''}>
+          <ArtworkCard product={product} />
+        </Reveal>
+      ))}
+    </div>
+  )
+}
+
 /* ── One artwork: framed image + museum wall label ───────────────── */
-function ArtworkCard({ product }: { product: GridProduct }) {
+export function ArtworkCard({ product }: { product: GridProduct }) {
   const isSold     = product.status === 'sold'
   const isLive     = product.status === 'live'
   const isUpcoming = product.status === 'upcoming'

@@ -6,9 +6,18 @@
 
 | Route | Rendering | Notes |
 |-------|-----------|-------|
-| `/` | Server, ISR 60s | Fetches all Sanity products, renders drop grid |
+| `/` | Server, ISR 60s | Hero + the open drop's pieces (or the next drop's preview) + alerts band |
+| `/drop` | Server, ISR 60s | Next drop: countdown, preview pieces, alert sign-up; later and past drops |
+| `/shop` | Server, ISR 60s | The open drop's pieces. "Closed between drops" state with countdown otherwise. Header shows the Shop link only while a drop is open (`lib/drops.ts → dropState`) |
+| `/collection` | Server, ISR 60s | "View All": every visible work with filters (On view / Coming / Sold) |
 | `/products/[slug]` | Server, ISR 30s | Full product detail + `DropCountdown` client island |
 | `/cart` | Server shell + Client | Reads `medusa_cart_id` cookie, renders `CartSummary` |
+| `/account`, `/account/login`, `/account/signup` | Dynamic | Medusa customer auth (`lib/customer.ts`); JWT in httpOnly `gx_token`, readable `gx_signed_in` flag for the header only |
+| `/alerts` | Server, ISR 60s | Drop alert sign-up → `drop_alert_subscribers` |
+| `/contact` | Static + server action | Contact form → `contact_messages` + owner email via Resend |
+| `/news`, `/about`, `/terms`, `/privacy`, `/faq`, `/stores` | Static | Content pages on `components/PageShell.tsx` |
+
+Old routes `/previews/*` → `/drop` and `/mailing` → `/alerts` redirect (next.config.mjs).
 | `/order/confirmation` | Server | After successful payment, reads `cart_id` query param |
 
 ---

@@ -1,6 +1,6 @@
 import { buildLegacyTheme } from 'sanity'
 
-/** Dark luxury theme — matches the Galeriaxolo storefront dark mode.
+/** Dark luxury theme — matches the Galeria Xolo storefront dark mode.
  *  Using `as Parameters<...>[0]` because the LegacyThemeProps type varies
  *  across minor Sanity v3 releases while the runtime tokens are stable. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

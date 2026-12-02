@@ -10,10 +10,13 @@ export default function ExhibitionHero({
   featured,
   liveCount,
   total,
+  shopOpen,
 }: {
   featured: GridProduct | null
   liveCount: number
   total: number
+  /** A drop is open: the main button goes to the shop, otherwise to the next drop */
+  shopOpen: boolean
 }) {
   return (
     <section className="relative overflow-hidden border-b border-s-border bg-s-paper">
@@ -58,20 +61,20 @@ export default function ExhibitionHero({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href="#collection"
+            <Link
+              href={shopOpen ? '/shop' : '/drop'}
               className="group inline-flex items-center gap-3 bg-s-red text-white text-xs font-semibold uppercase tracking-[0.2em] px-6 py-4 hover:bg-s-fg hover:text-s-bg transition-colors duration-300"
             >
-              Enter the drop
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform duration-300 group-hover:translate-y-0.5">
-                <path d="M7 2v10M3 8l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              {shopOpen ? 'Shop the drop' : 'See the next drop'}
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform duration-300 group-hover:translate-x-0.5">
+                <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            </a>
+            </Link>
             <Link
-              href="/previews"
+              href="/collection"
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] px-2 py-4 text-s-fg hover:text-s-red transition-colors"
             >
-              Upcoming previews →
+              View all works →
             </Link>
           </div>
         </div>

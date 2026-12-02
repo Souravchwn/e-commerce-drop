@@ -19,7 +19,7 @@ const productEditor = (S: StructureBuilder) => (id: string) =>
 
 export function structure(S: StructureBuilder, _ctx: StructureResolverContext) {
   return S.list()
-    .title('Galeriaxolo')
+    .title('Galeria Xolo')
     .items([
 
       /* ── Products ─────────────────────────────────────────────── */
@@ -58,6 +58,35 @@ export function structure(S: StructureBuilder, _ctx: StructureResolverContext) {
               ),
             ]),
         ),
+
+      /* ── Drops — each opens with 5–7 pieces ───────────────────── */
+      S.listItem()
+        .title('Drops')
+        .schemaType('drop')
+        .child(
+          S.documentTypeList('drop')
+            .title('Drops')
+            .defaultOrdering([{ field: 'opensAt', direction: 'desc' }])
+            .child((dropId) =>
+              S.list()
+                .title('Drop')
+                .items([
+                  S.listItem().title('Edit drop').child(S.document().schemaType('drop').documentId(dropId)),
+                  S.listItem()
+                    .title('Pieces in this drop')
+                    .child(
+                      S.documentList()
+                        .title('Pieces')
+                        .filter('_type == "product" && drop._ref == $dropId')
+                        .params({ dropId })
+                        .child(productEditor(S)),
+                    ),
+                ]),
+            ),
+        ),
+
+      /* ── Categories — back-office only ───────────────────────── */
+      S.documentTypeListItem('category').title('Categories'),
 
       S.divider(),
 

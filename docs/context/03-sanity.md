@@ -24,6 +24,16 @@ Document type: `product`
 
 ---
 
+## Drop & Category Schemas
+
+- `drop` — `number`, `title`, `slug`, `opensAt` (UTC), `summary`, optional `cover`. A drop is 5–7 pieces.
+  Products link to it with `product.drop` (reference). Before `opensAt` the drop is a preview on `/drop`;
+  from `opensAt`, while any piece is `live`, it is the shop (`/shop`).
+  **Checkout still uses each product's own `dropDate` and `status`** — set pieces' `dropDate` to the drop's `opensAt`.
+- `category` — back-office only (`product.category` reference). Not rendered on the storefront.
+- Demo data: `node scripts/seed-sanity-drops.mjs` (idempotent).
+- Query: `ALL_DROPS_QUERY` returns drops with their visible pieces (wire-held pieces excluded).
+
 ## Lib Functions (`lib/sanity.ts`)
 
 | Export | Purpose |
@@ -53,7 +63,7 @@ Fires on publish, calls `POST /api/webhooks/sanity`.
 |---------|-------|
 | URL | `https://yourdomain.com/api/webhooks/sanity` |
 | Trigger on | Create, Update |
-| Filter | `_type == "product"` |
+| Filter | `_type == "product"` (keep it product-only: the handler syncs to Medusa. Drop edits show within the 60s ISR window) |
 | HTTP method | POST |
 | Secret | Value of `SANITY_WEBHOOK_SECRET` env var |
 | Header name | `x-sanity-webhook-secret` |

@@ -1,5 +1,5 @@
 /**
- * Galeriaxolo illustration set — original SVG artwork, drawn for this site.
+ * Galeria Xolo illustration set — original SVG artwork, drawn for this site.
  * All shapes use currentColor or the --red / --ochre / --cobalt tokens so they
  * follow light/dark mode. Animations live in globals.css (`art-*` classes) and
  * are switched off under prefers-reduced-motion.

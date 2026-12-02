@@ -54,6 +54,31 @@ export const PRODUCT_BY_SLUG_QUERY = `
   }
 `
 
+// Every drop with its visible pieces. Wire-held pieces (reserved / admin_hold)
+// are excluded here, the same way the product grid hides them (Boundary 2).
+export const ALL_DROPS_QUERY = `
+  *[_type == "drop" && !(_id in path("drafts.**"))] | order(opensAt desc) {
+    _id,
+    number,
+    title,
+    "slug": { "current": slug.current },
+    opensAt,
+    summary,
+    cover,
+    "pieces": *[_type == "product" && !(_id in path("drafts.**")) && drop._ref == ^._id
+                && !(status in ["reserved", "admin_hold"])] | order(price desc) {
+      _id,
+      title,
+      "slug": { "current": slug.current },
+      price,
+      "images": images[0..0],
+      dropDate,
+      status,
+      "caption": pt::text(description[0])
+    }
+  }
+`
+
 export const ALL_PRODUCT_SLUGS_QUERY = `
   *[_type == "product" && !(_id in path("drafts.**"))] { "slug": slug.current }
 `

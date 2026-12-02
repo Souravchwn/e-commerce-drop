@@ -1,47 +1,40 @@
-import Footer from '../../components/Footer'
+import PageShell from '../../components/PageShell'
+import ContactForm from '../../components/ContactForm'
 
 export const metadata = { title: 'Contact' }
 
+const INBOXES = [
+  { label: 'General enquiries',     email: 'hello@galeriaxolo.com'  },
+  { label: 'Orders & shipping',     email: 'orders@galeriaxolo.com' },
+  { label: 'Press & consignment',   email: 'press@galeriaxolo.com'  },
+]
+
 export default function ContactPage() {
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">Contact</h1>
-      </div>
-
-      <div className="max-w-xl px-4 py-12">
-        <p className="text-2xs uppercase tracking-widest text-s-muted mb-8 font-semibold">Get in touch</p>
-
-        <div className="space-y-6 mb-10">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-2xs uppercase tracking-widest text-s-muted">General enquiries</p>
-            <a href="mailto:hello@galeriaxolo.com" className="text-sm font-semibold text-s-fg hover:text-s-red transition-colors">
-              hello@galeriaxolo.com
-            </a>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-2xs uppercase tracking-widest text-s-muted">Orders & shipping</p>
-            <a href="mailto:orders@galeriaxolo.com" className="text-sm font-semibold text-s-fg hover:text-s-red transition-colors">
-              orders@galeriaxolo.com
-            </a>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-2xs uppercase tracking-widest text-s-muted">Press & consignment</p>
-            <a href="mailto:press@galeriaxolo.com" className="text-sm font-semibold text-s-fg hover:text-s-red transition-colors">
-              press@galeriaxolo.com
-            </a>
-          </div>
-        </div>
-
-        <div className="border-t border-s-border pt-8">
-          <p className="text-xs text-s-muted leading-relaxed">
-            We aim to respond within 24 hours. For urgent order matters, include your
-            order reference in the subject line.
+    <PageShell
+      eyebrow="Contact"
+      title={<>Write to the <span className="italic text-s-red">gallery</span>.</>}
+      intro="Questions about a piece, an order, or selling a work through us. We reply within 24 hours."
+      art="leaf"
+      width="wide"
+    >
+      <div className="grid lg:grid-cols-[1.4fr,1fr] gap-14">
+        <ContactForm />
+        <aside className="space-y-6">
+          {INBOXES.map(({ label, email }) => (
+            <div key={email} className="border-t border-s-border pt-4">
+              <p className="text-2xs uppercase tracking-[0.2em] text-s-muted mb-1">{label}</p>
+              <a href={`mailto:${email}`} className="font-serif text-2xl text-s-fg hover:italic hover:text-s-red transition-all">
+                {email}
+              </a>
+            </div>
+          ))}
+          <p className="border-t border-s-border pt-4 text-sm text-s-muted leading-relaxed">
+            For an existing order, include your order number in the message.
+            Private viewings can be arranged for pieces over $10,000.
           </p>
-        </div>
+        </aside>
       </div>
-
-      <Footer />
-    </main>
+    </PageShell>
   )
 }

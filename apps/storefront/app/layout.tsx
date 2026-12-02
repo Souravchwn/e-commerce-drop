@@ -3,6 +3,7 @@ import { Inter, Instrument_Serif } from 'next/font/google'
 import './globals.css'
 import Header from '../components/Header'
 import ThemeProvider from '../components/ThemeProvider'
+import { getDropState } from '../lib/drops'
 
 const inter = Inter({
   subsets:  ['latin'],
@@ -22,17 +23,20 @@ const serif = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: {
-    default:  'Galeriaxolo',
-    template: '%s | Galeriaxolo',
+    default:  'Galeria Xolo',
+    template: '%s | Galeria Xolo',
   },
-  description: 'Rare sculptures and antiques. Limited drops every 2–4 weeks.',
+  description: 'Rare sculptures and antiques, one of one, released in small drops of five to seven pieces.',
   openGraph: {
     type:     'website',
-    siteName: 'Galeriaxolo',
+    siteName: 'Galeria Xolo',
   },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Cached (60s / revalidated with the catalogue) — decides whether the Shop link shows.
+  const { shopOpen } = await getDropState()
+
   return (
     <html lang="en" className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
@@ -41,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* pt-11 = 44px fixed header */}
       <body className="grain min-h-screen bg-s-bg text-s-fg antialiased pt-11">
         <ThemeProvider>
-          <Header />
+          <Header shopOpen={shopOpen} />
           {children}
         </ThemeProvider>
       </body>

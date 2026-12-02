@@ -83,6 +83,15 @@ export const productSchema = defineType({
       ],
     }),
 
+    defineField({
+      name:  'category',
+      title: 'Category',
+      type:  'reference',
+      group: 'content',
+      to:    [{ type: 'category' }],
+      description: 'Back-office only — not shown on the storefront.',
+    }),
+
     /* ── MEDIA TAB ────────────────────────────────────────────────────────── */
 
     defineField({
@@ -121,6 +130,15 @@ export const productSchema = defineType({
       group: 'commerce',
       description: 'Whole-dollar amount. Minimum $500. Purchases ≥ $5,000 trigger wire transfer.',
       validation: (R) => R.required().min(500),
+    }),
+
+    defineField({
+      name:  'drop',
+      title: 'Drop',
+      type:  'reference',
+      group: 'commerce',
+      to:    [{ type: 'drop' }],
+      description: 'Which drop this piece is released in. Set the Drop Date below to the drop’s opening time.',
     }),
 
     defineField({

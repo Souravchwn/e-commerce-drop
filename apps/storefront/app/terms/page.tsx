@@ -1,51 +1,52 @@
-import Footer from '../../components/Footer'
+import PageShell, { Clauses } from '../../components/PageShell'
 
 export const metadata = { title: 'Terms of Sale' }
 
+const TERMS = [
+  {
+    title: 'Drops and availability',
+    body: 'Works are released in drops at a published time. Before a drop opens, pieces can be previewed but not bought. Every work is one of one: the first completed payment secures it, and adding a piece to your cart does not reserve it.',
+  },
+  {
+    title: 'Payment',
+    body: (
+      <>
+        <p>Works under $5,000 are paid by card, Apple Pay or Google Pay through Stripe and are confirmed immediately.</p>
+        <p>Works of $5,000 or more are paid by bank wire. Requesting wire details places a 48-hour hold on the piece. If the wire hasn’t arrived when the hold ends, the piece stays off sale while we review it with you; it is never automatically offered to someone else.</p>
+      </>
+    ),
+  },
+  {
+    title: 'Authenticity',
+    body: 'Every work comes with a certificate of authenticity. Descriptions, dimensions and condition notes are given in good faith. We make no promise about future value.',
+  },
+  {
+    title: 'Shipping and risk',
+    body: 'Works are crated and insured for their full purchase price. Risk passes to you on delivery. Import duties and taxes are paid by the buyer.',
+  },
+  {
+    title: 'Returns',
+    body: 'All sales are final, except where a work arrives materially different from its description. Tell us within 7 days of delivery, with photographs, and we will arrange a return and full refund.',
+  },
+  {
+    title: 'Accounts',
+    body: 'You are responsible for keeping your password private. We may close accounts used for fraud or to interfere with a drop.',
+  },
+  {
+    title: 'Governing law',
+    body: 'These terms are governed by the laws of the jurisdiction in which Galeria Xolo is registered. Disputes are resolved by binding arbitration.',
+  },
+]
+
 export default function TermsPage() {
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">Terms of Sale</h1>
-      </div>
-
-      <div className="max-w-2xl px-4 py-10 space-y-8 text-xs text-s-muted leading-relaxed">
-        <p className="text-2xs uppercase tracking-widest text-s-muted font-semibold">Last updated: June 2026</p>
-
-        {[
-          {
-            title: '1. All Sales Final',
-            body:  'All purchases are final. We do not offer refunds for change of mind. Returns are accepted only if a piece arrives in materially different condition than described, reported within 7 days of delivery with photographic evidence.',
-          },
-          {
-            title: '2. Authenticity',
-            body:  'Every piece sold through Galeriaxolo is accompanied by a certificate of authenticity. We make no guarantee of future appreciation or investment value.',
-          },
-          {
-            title: '3. Payment',
-            body:  'Card payments are processed immediately via Stripe. Wire transfers initiate a 48-hour hold. If the wire is not received within 48 hours, the hold expires and the piece is released back to inventory.',
-          },
-          {
-            title: '4. Shipping',
-            body:  'Risk of loss passes to the buyer upon handover to our logistics partner. We insure all shipments for full purchase value. Customs duties and import taxes are the buyer\'s responsibility.',
-          },
-          {
-            title: '5. Descriptions',
-            body:  'Piece descriptions, dimensions, and condition reports are provided in good faith. Slight variations in colour rendering due to photography and screen calibration are expected and do not constitute misrepresentation.',
-          },
-          {
-            title: '6. Governing Law',
-            body:  'These terms are governed by the laws of the jurisdiction in which Galeriaxolo is registered. Disputes shall be resolved by binding arbitration.',
-          },
-        ].map(({ title, body }) => (
-          <div key={title}>
-            <h2 className="text-sm font-bold text-s-fg mb-2">{title}</h2>
-            <p>{body}</p>
-          </div>
-        ))}
-      </div>
-
-      <Footer />
-    </main>
+    <PageShell
+      eyebrow="Terms of sale"
+      title={<>The <span className="italic text-s-red">fine</span> print.</>}
+      intro="How buying from a drop works. Last updated December 2026."
+      art="bust"
+    >
+      <Clauses items={TERMS} />
+    </PageShell>
   )
 }

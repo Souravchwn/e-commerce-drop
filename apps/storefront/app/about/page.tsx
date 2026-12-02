@@ -1,60 +1,70 @@
-import Footer from '../../components/Footer'
+import Link from 'next/link'
+import PageShell from '../../components/PageShell'
+import Reveal from '../../components/art/Reveal'
+import { BauhausComposition } from '../../components/art/Art'
 
 export const metadata = { title: 'About' }
 
+const FACTS = [
+  ['Per drop',  '5–7 pieces'],
+  ['Editions',  'One of one'],
+  ['Shipping',  'Crated, worldwide'],
+  ['Payment',   'Card, or wire from $5k'],
+  ['Every work', 'Certificate of authenticity'],
+  ['Returns',   'If not as described'],
+]
+
 export default function AboutPage() {
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">About</h1>
-      </div>
-
-      <div className="max-w-2xl px-4 py-12 sm:py-16">
-        <p className="text-2xs uppercase tracking-widest text-s-muted mb-6 font-semibold">Galeriaxolo</p>
-
-        <h2 className="text-3xl sm:text-4xl font-black uppercase leading-tight text-s-fg mb-8">
-          Every piece,<br />one of one.
-        </h2>
-
-        <div className="space-y-5 text-sm text-s-muted leading-relaxed">
-          <p>
-            Galeriaxolo is a curated gallery of rare sculptures and antiques sourced from
-            private collections and estate sales across Europe, Asia, and the Americas.
-            Each piece is authenticated, documented, and released in strictly limited drops.
+    <PageShell
+      eyebrow="About"
+      title={<>Every piece, <span className="italic text-s-red">one</span> of one.</>}
+      art="bust"
+      width="wide"
+    >
+      <div className="grid lg:grid-cols-[1.3fr,1fr] gap-14 items-start">
+        <div className="max-w-2xl space-y-6">
+          <p className="font-serif text-3xl sm:text-4xl leading-snug text-s-fg">
+            Galeria Xolo is a small gallery for rare sculpture and antiquities, released the way
+            a label releases a collection: in drops.
           </p>
-          <p>
-            We work directly with expert appraisers and independent authenticators to
-            verify provenance and condition before any piece goes live. A certificate of
-            authenticity is included with every purchase.
-          </p>
-          <p>
-            Drops happen every 2–4 weeks. Each piece is available exactly once — no
-            reproductions, no restocks, no exceptions.
-          </p>
-          <p>
-            International shipping is handled through our white-glove logistics partners,
-            with full insurance and real-time tracking on every order.
-          </p>
+          <div className="space-y-5 text-md text-s-muted leading-relaxed">
+            <p>
+              Each drop is five to seven works, chosen from private collections and estates across
+              Europe, Asia and the Americas. They are previewed ahead of time, open at a set hour, and
+              are gone once bought. No editions, no restocks.
+            </p>
+            <p>
+              Before anything goes on view it is checked by independent specialists for provenance
+              and condition, and it ships with a certificate of authenticity.
+            </p>
+            <p>
+              Works are crated, insured and delivered by fine-art shippers to almost anywhere in the world.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-4 pt-4">
+            <Link href="/drop" className="bg-s-red text-white text-xs font-semibold uppercase tracking-[0.2em] px-6 py-4 hover:bg-s-fg hover:text-s-bg transition-colors duration-300">
+              See the next drop
+            </Link>
+            <Link href="/contact" className="text-xs font-semibold uppercase tracking-[0.2em] px-2 py-4 text-s-fg hover:text-s-red">
+              Consign a piece →
+            </Link>
+          </div>
         </div>
 
-        <div className="mt-10 pt-8 border-t border-s-border grid grid-cols-2 sm:grid-cols-3 gap-6">
-          {[
-            { label: 'Founded',    value: '2024'              },
-            { label: 'Pieces sold', value: '1-of-1 only'      },
-            { label: 'Shipping',   value: 'Worldwide'         },
-            { label: 'Payment',    value: 'Card + Wire'       },
-            { label: 'Auth',       value: 'Every piece'       },
-            { label: 'Returns',    value: 'On condition only' },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <p className="text-2xs uppercase tracking-widest text-s-muted mb-1">{label}</p>
-              <p className="text-sm font-semibold text-s-fg">{value}</p>
-            </div>
-          ))}
-        </div>
+        <Reveal>
+          <BauhausComposition className="w-full max-w-[380px] text-s-fg mx-auto" />
+        </Reveal>
       </div>
 
-      <Footer />
-    </main>
+      <dl className="mt-20 grid grid-cols-2 sm:grid-cols-3 border-t border-l border-s-border">
+        {FACTS.map(([label, value]) => (
+          <div key={label} className="border-r border-b border-s-border p-5 sm:p-7">
+            <dt className="text-2xs uppercase tracking-[0.2em] text-s-muted mb-2">{label}</dt>
+            <dd className="font-serif text-2xl sm:text-3xl text-s-fg">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </PageShell>
   )
 }

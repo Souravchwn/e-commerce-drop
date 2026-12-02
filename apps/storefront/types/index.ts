@@ -46,6 +46,21 @@ export interface SanityProductListItem {
   caption?: string | null
 }
 
+// ─── Drops ────────────────────────────────────────────────────────────────────
+
+/** A drop: 5–7 one-of-one pieces released together at `opensAt`. */
+export interface SanityDrop {
+  _id:      string
+  number:   number
+  title:    string
+  slug:     { current: string }
+  opensAt:  string          // ISO 8601 UTC
+  summary?: string | null
+  cover?:   SanityImageAsset | null
+  /** Visible pieces only — wire-held pieces are excluded by the query */
+  pieces:   SanityProductListItem[]
+}
+
 // ─── Payment Tiers ────────────────────────────────────────────────────────────
 
 /** Cart total in cents. Below this → card. At or above → wire transfer. */

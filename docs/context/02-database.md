@@ -60,6 +60,15 @@ processed_at     TIMESTAMPTZ
 
 ---
 
+## Table: `drop_alert_subscribers` (migration 005)
+Drop alert sign-ups (alerts page, drop page, account sign-up). Unique on `lower(email)`;
+re-subscribing clears `unsubscribed_at`. Helpers in `lib/alerts.ts`. Sending the alerts is not built yet.
+
+## Table: `contact_messages` (migration 006)
+Contact form submissions, kept even when Resend isn't configured. Written by `app/contact/actions.ts`.
+
+---
+
 ## Lib Functions (`lib/db.ts`)
 Server-side only — direct `pg` pool on `DATABASE_URL`. No Supabase client / anon key.
 

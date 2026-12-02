@@ -7,7 +7,7 @@ import { studioTheme } from './theme'
 
 export default defineConfig({
   name:  'galeriaxolo',
-  title: 'Galeriaxolo CMS',
+  title: 'Galeria Xolo CMS',
 
   projectId: process.env.SANITY_STUDIO_PROJECT_ID!,
   dataset:   process.env.SANITY_STUDIO_DATASET ?? 'production',

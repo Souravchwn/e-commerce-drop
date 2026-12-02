@@ -1,56 +1,98 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import ThemeToggle from './ThemeToggle'
+import Logo, { BRAND } from './brand/Logo'
 
-const NAV = [
-  { href: '/',         label: 'Shop'     },
-  { href: '/previews', label: 'Previews' },
-  { href: '/cart',     label: 'Cart'     },
+type NavItem = { href: string; label: string; live?: boolean }
+
+/** Main navigation. "Shop" only appears while a drop is open. */
+function mainNav(shopOpen: boolean): NavItem[] {
+  return [
+    { href: '/',           label: 'Home'     },
+    { href: '/drop',       label: 'Drop'     },
+    ...(shopOpen ? [{ href: '/shop', label: 'Shop', live: true }] : []),
+    { href: '/collection', label: 'View All' },
+    { href: '/news',       label: 'News'     },
+    { href: '/about',      label: 'About'    },
+  ]
+}
+
+const MORE: NavItem[] = [
+  { href: '/contact', label: 'Contact'       },
+  { href: '/alerts',  label: 'Drop alerts'   },
+  { href: '/terms',   label: 'Terms of sale' },
+  { href: '/privacy', label: 'Privacy policy' },
 ]
 
-export default function Header() {
+/** Readable flag cookie set at log in; the session itself is httpOnly. */
+function useSignedIn() {
+  const pathname = usePathname()
+  const [signedIn, setSignedIn] = useState(false)
+  useEffect(() => {
+    setSignedIn(document.cookie.split('; ').some((c) => c === 'gx_signed_in=1'))
+  }, [pathname])
+  return signedIn
+}
+
+export default function Header({ shopOpen }: { shopOpen: boolean }) {
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  const signedIn = useSignedIn()
+  const nav = mainNav(shopOpen)
+
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
+
+  useEffect(() => { setOpen(false) }, [pathname])
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [open])
 
   return (
     <>
-      {/* ── Main header: 44px, white/dark bg ─────────────────── */}
       <header className="fixed top-0 left-0 right-0 z-50 h-11 bg-s-bg border-b border-s-border flex items-center">
-
-        {/* Logo */}
-        <Link
-          href="/"
-          className="flex-shrink-0 px-4 h-full flex items-center"
-          aria-label="Galeriaxolo — home"
-        >
-          <span className="text-s-red font-black text-[15px] tracking-tight uppercase leading-none select-none">
-            Galeriaxolo
-          </span>
+        <Link href="/" className="flex-shrink-0 pl-4 pr-2 h-full flex items-center" aria-label={`${BRAND} — home`}>
+          <Logo />
         </Link>
 
-        {/* Desktop nav — centered */}
-        <nav className="hidden md:flex items-center gap-0 ml-6" aria-label="Main navigation">
-          {NAV.map(({ href, label }) => (
+        <nav className="hidden lg:flex items-center ml-6" aria-label="Main navigation">
+          {nav.map(({ href, label, live }) => (
             <Link
               key={href}
               href={href}
-              className="h-11 flex items-center px-4 text-xs text-s-muted hover:text-s-fg transition-colors duration-100 whitespace-nowrap"
+              aria-current={isActive(href) ? 'page' : undefined}
+              className={[
+                'relative h-11 flex items-center gap-1.5 px-3.5 text-xs whitespace-nowrap transition-colors duration-100',
+                isActive(href) ? 'filter-active' : '',
+                live ? 'text-s-red font-semibold' : isActive(href) ? 'text-s-fg' : 'text-s-muted hover:text-s-fg',
+              ].join(' ')}
             >
+              {live && <span className="w-1.5 h-1.5 bg-s-red rounded-full animate-pulse-dot" />}
               {label}
             </Link>
           ))}
         </nav>
 
-        {/* Right side */}
         <div className="ml-auto flex items-center">
+          <Link
+            href={signedIn ? '/account' : '/account/login'}
+            className="hidden sm:flex h-11 items-center px-3 text-xs text-s-muted hover:text-s-fg transition-colors"
+          >
+            {signedIn ? 'Account' : 'Log in'}
+          </Link>
+          <Link href="/cart" className="h-11 flex items-center px-3 text-xs text-s-fg hover:text-s-red transition-colors">
+            Cart
+          </Link>
           <ThemeToggle />
 
-          {/* Mobile hamburger */}
           <button
-            className="md:hidden h-11 w-11 flex flex-col items-center justify-center gap-[5px]"
+            className="lg:hidden h-11 w-11 flex flex-col items-center justify-center gap-[5px]"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
+            aria-expanded={open}
           >
             <span className="block w-[18px] h-px bg-s-fg" />
             <span className="block w-[18px] h-px bg-s-fg" />
@@ -59,43 +101,42 @@ export default function Header() {
         </div>
       </header>
 
-      {/* ── Mobile menu overlay ───────────────────────────────── */}
       {open && (
-        <div
-          className="fixed inset-0 z-[100] bg-s-bg flex flex-col"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-        >
-          {/* Top bar */}
-          <div className="h-11 flex items-center justify-between px-4 border-b border-s-border flex-shrink-0">
-            <Link
-              href="/"
-              className="text-s-red font-black text-[15px] tracking-tight uppercase"
-              onClick={() => setOpen(false)}
-            >
-              Galeriaxolo
-            </Link>
-            <button
-              onClick={() => setOpen(false)}
-              className="text-xs text-s-muted hover:text-s-fg transition-colors"
-              aria-label="Close menu"
-            >
+        <div className="fixed inset-0 z-[100] bg-s-bg flex flex-col overflow-y-auto" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div className="h-11 flex items-center justify-between pl-4 pr-4 border-b border-s-border flex-shrink-0">
+            <Link href="/" aria-label={`${BRAND} — home`}><Logo /></Link>
+            <button onClick={() => setOpen(false)} className="text-xs text-s-muted hover:text-s-fg transition-colors" aria-label="Close menu">
               Close
             </button>
           </div>
 
-          {/* Links */}
-          <nav className="flex flex-col divide-y divide-s-border">
-            {NAV.map(({ href, label }) => (
+          <nav className="flex flex-col divide-y divide-s-border border-b border-s-border" aria-label="Main navigation">
+            {nav.map(({ href, label, live }) => (
               <Link
                 key={href}
                 href={href}
-                className="px-4 py-5 text-2xl font-bold uppercase tracking-wide text-s-fg hover:text-s-red transition-colors"
-                onClick={() => setOpen(false)}
+                className={`px-5 py-4 font-serif text-4xl flex items-center gap-3 transition-colors ${live ? 'text-s-red' : 'text-s-fg hover:text-s-red'} ${isActive(href) ? 'italic' : ''}`}
               >
                 {label}
+                {live && <span className="text-2xs font-sans font-semibold uppercase tracking-[0.2em]">Open now</span>}
               </Link>
+            ))}
+          </nav>
+
+          <div className="grid grid-cols-2 gap-px bg-s-border border-b border-s-border">
+            {(signedIn
+              ? [{ href: '/account', label: 'Account' }, { href: '/cart', label: 'Cart' }]
+              : [{ href: '/account/signup', label: 'Sign up' }, { href: '/account/login', label: 'Log in' }]
+            ).map(({ href, label }) => (
+              <Link key={href} href={href} className="bg-s-bg px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-s-fg hover:text-s-red">
+                {label}
+              </Link>
+            ))}
+          </div>
+
+          <nav className="flex flex-col px-5 py-6 gap-3" aria-label="More">
+            {MORE.map(({ href, label }) => (
+              <Link key={href} href={href} className="text-sm text-s-muted hover:text-s-fg w-fit">{label}</Link>
             ))}
           </nav>
         </div>
