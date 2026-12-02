@@ -42,6 +42,8 @@ export interface SanityProductListItem {
   images:   SanityImageAsset[]
   dropDate: string
   status:   ProductStatus
+  /** First paragraph of the description, used as the wall-label caption */
+  caption?: string | null
 }
 
 // ─── Payment Tiers ────────────────────────────────────────────────────────────

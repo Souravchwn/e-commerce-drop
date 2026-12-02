@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Instrument_Serif } from 'next/font/google'
 import './globals.css'
 import Header from '../components/Header'
 import ThemeProvider from '../components/ThemeProvider'
@@ -8,6 +8,15 @@ const inter = Inter({
   subsets:  ['latin'],
   weight:   ['300', '400', '500', '600', '700', '800'],
   variable: '--font-inter',
+  display:  'swap',
+})
+
+// Editorial serif for titles, wall labels and the manifesto
+const serif = Instrument_Serif({
+  subsets:  ['latin'],
+  weight:   '400',
+  style:    ['normal', 'italic'],
+  variable: '--font-serif',
   display:  'swap',
 })
 
@@ -25,12 +34,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(!t&&d)){document.documentElement.classList.add('dark');}}catch(e){}})();` }} />
       </head>
       {/* pt-11 = 44px fixed header */}
-      <body className="min-h-screen bg-s-bg text-s-fg antialiased pt-11">
+      <body className="grain min-h-screen bg-s-bg text-s-fg antialiased pt-11">
         <ThemeProvider>
           <Header />
           {children}

@@ -10,6 +10,8 @@ import {
 import AddToCart from '../../../components/AddToCart'
 import ProductImageGallery from '../../../components/ProductImageGallery'
 import Footer from '../../../components/Footer'
+import Reveal from '../../../components/art/Reveal'
+import { OriginalSeal, Brushstroke, CutoutLeaf } from '../../../components/art/Art'
 import { HIDDEN_STATUSES, type SanityProduct } from '../../../types'
 
 const getProduct = unstable_cache(
@@ -50,28 +52,43 @@ export default async function ProductPage({ params }: { params: { slug: string }
   return (
     <main>
       {/* ── Breadcrumb ──────────────────────────────────────── */}
-      <nav className="border-b border-s-border px-4 h-9 flex items-center gap-2 text-2xs text-s-muted">
-        <a href="/" className="hover:text-s-fg transition-colors uppercase tracking-wide font-medium">Shop</a>
-        <span className="text-s-border">›</span>
-        <span className="text-s-fg truncate">{product.title}</span>
+      <nav className="border-b border-s-border px-5 h-10 flex items-center gap-2 text-2xs text-s-muted">
+        <a href="/#collection" className="hover:text-s-fg transition-colors uppercase tracking-[0.2em] font-medium">Collection</a>
+        <span className="text-s-border">/</span>
+        <span className="font-serif italic text-sm text-s-fg truncate">{product.title}</span>
       </nav>
 
       {/* ── Two-column ──────────────────────────────────────── */}
       <div className="lg:flex lg:items-start">
 
         {/* Left: sticky image gallery ~58% */}
-        <div className="lg:w-[58%] border-b lg:border-b-0 lg:border-r border-s-border lg:sticky lg:top-11">
-          <ProductImageGallery images={imageData} isSold={isSold} />
+        <div className="relative lg:w-[58%] border-b lg:border-b-0 lg:border-r border-s-border lg:sticky lg:top-11 bg-s-paper p-4 sm:p-8">
+          <div className="relative bg-s-fg p-2 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.5)]">
+            <div className="bg-s-bg p-3 sm:p-5">
+              <ProductImageGallery images={imageData} isSold={isSold} />
+            </div>
+          </div>
+          {!isSold && (
+            <OriginalSeal id="pdp-seal" className="absolute top-1 right-1 sm:top-3 sm:right-3 w-20 sm:w-24 drop-shadow-xl z-10" />
+          )}
+          {isSold && (
+            <span
+              className="absolute top-3 right-3 sm:top-5 sm:right-5 w-9 h-9 bg-s-red shadow-lg z-10"
+              style={{ clipPath: 'circle(50%)' }}
+              title="Sold"
+            />
+          )}
         </div>
 
         {/* Right: product info ~42% */}
         <div className="lg:w-[42%] flex flex-col">
 
           {/* ── Title block ─────────────────────────────────── */}
-          <div className="px-5 pt-6 pb-5 border-b border-s-border">
+          <div className="relative overflow-hidden px-5 sm:px-8 pt-8 pb-7 border-b border-s-border">
+            <CutoutLeaf className="art-drift pointer-events-none absolute -right-4 -top-2 w-16 text-s-ochre opacity-80" />
             {/* Status */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
-              <span className="text-2xs uppercase tracking-widest text-s-muted">1 of 1 Original</span>
+              <span className="font-mono text-2xs tracking-wider text-s-muted">1 OF 1 · ORIGINAL</span>
               {isSold && (
                 <span className="text-2xs uppercase tracking-widest bg-black text-white dark:bg-white dark:text-black px-2 py-0.5 font-bold">Sold</span>
               )}
@@ -86,12 +103,15 @@ export default async function ProductPage({ params }: { params: { slug: string }
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black uppercase leading-tight text-s-fg tracking-tight mb-3">
-              {product.title}
-            </h1>
+            <Reveal>
+              <h1 className="font-serif text-[44px] sm:text-[60px] leading-[0.95] tracking-[-0.02em] text-s-fg">
+                {product.title}
+              </h1>
+            </Reveal>
+            <Brushstroke className="mt-2 mb-5 h-3 w-40" />
 
             <div className="flex items-baseline gap-3">
-              <span className="text-2xl font-black tabular-nums text-s-fg">
+              <span className="font-serif text-4xl tabular-nums text-s-fg">
                 ${product.price.toLocaleString('en-US')}
               </span>
               {product.price >= 5000 && (
@@ -101,7 +121,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </div>
 
           {/* ── CTA ─────────────────────────────────────────── */}
-          <div className="px-5 py-5 border-b border-s-border">
+          <div className="px-5 sm:px-8 py-6 border-b border-s-border">
             {isSold ? (
               <div className="flex flex-col gap-2">
                 <div className="w-full border border-s-border py-4 text-center">
@@ -138,9 +158,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
           {/* ── Description ─────────────────────────────────── */}
           {product.description && (
-            <div className="px-5 py-5 border-b border-s-border">
-              <p className="text-2xs font-bold uppercase tracking-widest text-s-muted mb-3">About this piece</p>
-              <div className="prose prose-sm max-w-none text-s-fg [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-s-fg">
+            <div className="px-5 sm:px-8 py-6 border-b border-s-border">
+              <p className="text-2xs font-semibold uppercase tracking-[0.25em] text-s-muted mb-4 flex items-center gap-2"><span className="w-6 h-px bg-s-red" />Wall text</p>
+              <div className="prose prose-sm max-w-none text-s-fg [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-s-fg [&_p:first-child]:font-serif [&_p:first-child]:text-2xl [&_p:first-child]:leading-snug [&_em]:text-s-muted">
                 <PortableText value={product.description as Parameters<typeof PortableText>[0]['value']} />
               </div>
             </div>

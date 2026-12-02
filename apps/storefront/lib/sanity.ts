@@ -31,7 +31,8 @@ export const ALL_PRODUCTS_QUERY = `
     price,
     "images": images[0..0],
     dropDate,
-    status
+    status,
+    "caption": pt::text(description[0])
   }
 `
 
