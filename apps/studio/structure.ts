@@ -7,6 +7,16 @@ const STATUS_VIEWS = [
   { title: '✅  Sold',           filter: 'status == "sold"'                           },
 ] as const
 
+/** Same editor (Edit + Storefront Preview) for every product list. */
+const productEditor = (S: StructureBuilder) => (id: string) =>
+  S.document()
+    .documentId(id)
+    .schemaType('product')
+    .views([
+      S.view.form().title('Edit'),
+      S.view.component(StorefrontPreview).title('Storefront Preview'),
+    ])
+
 export function structure(S: StructureBuilder, _ctx: StructureResolverContext) {
   return S.list()
     .title('Galeriaxolo')
@@ -29,17 +39,7 @@ export function structure(S: StructureBuilder, _ctx: StructureResolverContext) {
                     .title('All Products')
                     .filter('_type == "product"')
                     .defaultOrdering([{ field: 'dropDate', direction: 'desc' }])
-                    .child((id) =>
-                      S.document()
-                        .documentId(id)
-                        .schemaType('product')
-                        .views([
-                          S.view.form().title('Edit'),
-                          S.view
-                            .component(StorefrontPreview)
-                            .title('Storefront Preview'),
-                        ]),
-                    ),
+                    .child(productEditor(S)),
                 ),
 
               S.divider(),
@@ -52,7 +52,8 @@ export function structure(S: StructureBuilder, _ctx: StructureResolverContext) {
                     S.documentList()
                       .title(title)
                       .filter(`_type == "product" && ${filter}`)
-                      .defaultOrdering([{ field: 'dropDate', direction: 'desc' }]),
+                      .defaultOrdering([{ field: 'dropDate', direction: 'desc' }])
+                      .child(productEditor(S)),
                   ),
               ),
             ]),

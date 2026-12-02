@@ -249,7 +249,7 @@ export const productSchema = defineType({
       title:    'title',
       price:    'price',
       status:   'status',
-      media:    'images.0',
+      media:    'images.0.asset',
       dropDate: 'dropDate',
     },
     prepare({ title, price, status, media, dropDate }) {
