@@ -14,7 +14,7 @@ function Submit({ children }: { children: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] py-4 hover:bg-s-red hover:text-white transition-colors duration-300 disabled:opacity-60"
+      className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] py-4 hover:opacity-80 transition-opacity duration-300 disabled:opacity-60"
     >
       {pending ? 'One moment…' : children}
     </button>
@@ -81,7 +81,7 @@ export default function AuthForm({ mode, next }: { mode: 'signup' | 'login'; nex
         {signup ? 'Already have an account? ' : 'New here? '}
         <Link
           href={`/account/${signup ? 'login' : 'signup'}${nextQs}`}
-          className="text-s-fg underline underline-offset-4 hover:text-s-red"
+          className="text-s-fg underline underline-offset-4 hover:opacity-70"
         >
           {signup ? 'Log in' : 'Create an account'}
         </Link>

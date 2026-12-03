@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache'
 import { query } from './db'
-import type { Drop, ImageRef, Product, ProductListItem, ProductStatus } from '../types'
+import type { Drop, ImageRef, Product, ProductListItem, ProductStatus, SaleFormat } from '../types'
 
 // Server-only. The catalogue lives in Postgres (products / drops / categories).
 // Storefront reads go through the `catalog_products` view, which works out the
@@ -13,6 +13,13 @@ type Row = {
   price: number; drop_date: string | Date | null; shop_status: ProductStatus
   weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null
   hs_code: string | null; country_of_origin: string | null; drop_id: string | null
+  lot_number: number | null; maker: string | null; maker_dates: string | null
+  period: string | null; medium: string | null
+  provenance: string | null; condition_report: string | null
+  estimate_low: number | null; estimate_high: number | null
+  drop_slug: string | null; drop_title: string | null; drop_number: number | null
+  drop_format: SaleFormat | null
+  category_slug: string | null; category_title: string | null
 }
 
 const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null)
@@ -28,6 +35,19 @@ function toListItem(r: Row): ProductListItem {
     dropDate: iso(r.drop_date),
     status:   r.shop_status,
     caption:  firstParagraph(r.description ?? ''),
+    lotNumber:    r.lot_number,
+    maker:        r.maker,
+    makerDates:   r.maker_dates,
+    period:       r.period,
+    medium:       r.medium,
+    estimateLow:  r.estimate_low,
+    estimateHigh: r.estimate_high,
+    categorySlug:  r.category_slug,
+    categoryTitle: r.category_title,
+    dropSlug:     r.drop_slug,
+    dropTitle:    r.drop_title,
+    dropNumber:   r.drop_number,
+    format:       r.drop_format ?? 'fixed_price',
   }
 }
 
@@ -41,6 +61,8 @@ function toProduct(r: Row): Product {
       : null,
     hsCode:          r.hs_code,
     countryOfOrigin: r.country_of_origin,
+    provenance:      r.provenance,
+    conditionReport: r.condition_report,
   }
 }
 
@@ -76,13 +98,13 @@ export async function getAllProductSlugs(): Promise<string[]> {
 export const getDropsWithPieces = unstable_cache(
   async (): Promise<Drop[]> => {
     const [drops, pieces] = await Promise.all([
-      query<{ id: string; number: number; title: string; slug: string; opens_at: Date; summary: string | null; cover_url: string | null }>(
-        'SELECT id, number, title, slug, opens_at, summary, cover_url FROM drops ORDER BY opens_at DESC',
+      query<{ id: string; number: number; title: string; slug: string; opens_at: Date; summary: string | null; cover_url: string | null; hero_url: string | null; format: SaleFormat }>(
+        'SELECT id, number, title, slug, opens_at, summary, cover_url, hero_url, format FROM drops ORDER BY opens_at DESC',
       ),
       query<Row>(
         `SELECT * FROM catalog_products
          WHERE drop_id IS NOT NULL AND shop_status NOT IN ('reserved', 'admin_hold')
-         ORDER BY sort_order, price DESC`,
+         ORDER BY lot_number NULLS LAST, sort_order, price DESC`,
       ),
     ])
     return drops.map((d) => ({
@@ -93,10 +115,30 @@ export const getDropsWithPieces = unstable_cache(
       opensAt:  new Date(d.opens_at).toISOString(),
       summary:  d.summary,
       coverUrl: d.cover_url,
+      heroUrl:  d.hero_url,
+      format:   d.format,
       pieces:   pieces.filter((p) => p.drop_id === d.id).map(toListItem),
     }))
   },
   ['catalog-drops'],
+  { tags: ['products'], revalidate: 60 },
+)
+
+/** Categories that have a picture and at least one visible piece, for the home page rail. */
+export const getCategoryTiles = unstable_cache(
+  async (): Promise<{ slug: string; title: string; imageUrl: string; count: number }[]> => {
+    const rows = await query<{ slug: string; title: string; image_url: string; n: number }>(
+      `SELECT c.slug, c.title, c.image_url, COUNT(p.id)::int AS n
+         FROM categories c
+         JOIN catalog_products p ON p.category_slug = c.slug
+        WHERE c.image_url IS NOT NULL AND c.image_url <> ''
+          AND p.shop_status NOT IN ('reserved', 'admin_hold')
+        GROUP BY c.slug, c.title, c.image_url
+        ORDER BY c.title`,
+    )
+    return rows.map((r) => ({ slug: r.slug, title: r.title, imageUrl: r.image_url, count: r.n }))
+  },
+  ['catalog-category-tiles'],
   { tags: ['products'], revalidate: 60 },
 )
 

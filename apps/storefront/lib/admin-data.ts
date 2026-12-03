@@ -10,6 +10,9 @@ export interface AdminPiece {
   weight_grams: number | null; length_cm: string | null; width_cm: string | null; height_cm: string | null
   hs_code: string | null; country_of_origin: string | null; sort_order: number
   drop_title: string | null; category_title: string | null
+  lot_number: number | null; maker: string | null; maker_dates: string | null
+  period: string | null; medium: string | null; provenance: string | null; condition_report: string | null
+  estimate_low: number | null; estimate_high: number | null
 }
 
 const PIECE_SELECT = `
@@ -29,7 +32,8 @@ export async function getAdminPiece(id: string): Promise<AdminPiece | null> {
 
 export interface AdminDrop {
   id: string; number: number; title: string; slug: string; opens_at: Date
-  summary: string | null; cover_url: string | null; piece_count: number; published_count: number
+  summary: string | null; cover_url: string | null; hero_url: string | null; format: 'fixed_price' | 'auction'
+  piece_count: number; published_count: number
 }
 
 const DROP_SELECT = `
@@ -46,7 +50,7 @@ export async function getAdminDrop(id: string): Promise<AdminDrop | null> {
   return rows[0] ?? null
 }
 
-export interface AdminCategory { id: string; title: string; slug: string; description: string | null; piece_count: number }
+export interface AdminCategory { id: string; title: string; slug: string; description: string | null; image_url: string | null; piece_count: number }
 
 export const listAdminCategories = () =>
   query<AdminCategory>(

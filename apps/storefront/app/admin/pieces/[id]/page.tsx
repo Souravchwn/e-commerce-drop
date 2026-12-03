@@ -35,6 +35,9 @@ export default async function EditPiece({ params, searchParams }: {
           dropId: piece.drop_id, categoryId: piece.category_id, published: piece.published, status: piece.status,
           weight: piece.weight_grams, length: piece.length_cm, width: piece.width_cm, height: piece.height_cm,
           hsCode: piece.hs_code, country: piece.country_of_origin, sortOrder: piece.sort_order,
+          lotNumber: piece.lot_number, maker: piece.maker, makerDates: piece.maker_dates, period: piece.period,
+          medium: piece.medium, provenance: piece.provenance, conditionReport: piece.condition_report,
+          estimateLow: piece.estimate_low, estimateHigh: piece.estimate_high,
         } : { published: false, sortOrder: 0 }}
       />
       {piece && (

@@ -21,7 +21,7 @@ export function getPool(): Pool {
   if (globalThis.__galleryPool) return globalThis.__galleryPool
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is not set')
-  const pool = new Pool({ connectionString: url, ssl: sslFor(url), max: 5 })
+  const pool = new Pool({ connectionString: url, ssl: sslFor(url), max: 5, connectionTimeoutMillis: 10_000 })
   globalThis.__galleryPool = pool // survive Next dev hot reloads
   return pool
 }

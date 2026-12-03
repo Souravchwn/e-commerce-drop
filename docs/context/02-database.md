@@ -88,6 +88,8 @@ Server-side only — direct `pg` pool on `DATABASE_URL`. No Supabase client / an
 
 ## Other tables
 - `008_catalog.sql`: `categories`, `drops`, `products`, view `catalog_products` (see `03-catalog-admin.md`).
+- `009_sale_model.sql`: lot detail on `products` (lot number, maker, period, medium, estimate, provenance, condition) and `drops.format` / `drops.hero_url`. Rebuilds `catalog_products` (it was `p.*`, so it must be dropped and recreated to pick up new columns).
+- `010_site_settings.sql`: `site_settings(key, value, updated_at)` key/value store for admin-edited pictures and short texts (keys listed in `lib/settings-slots.ts`); `categories.image_url`; rebuilds `catalog_products` again to add `category_slug` / `category_title` (LEFT JOIN `categories`).
 - `007_orders_and_accounts.sql`: `customers`, `customer_sessions`, `auth_attempts`, `orders`.
 - `005`/`006`: `drop_alert_subscribers`, `contact_messages`.
 - All tables have RLS enabled; the app connects with a privileged server connection.

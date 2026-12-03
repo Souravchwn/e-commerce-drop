@@ -78,7 +78,7 @@ function CheckoutForm({ customerEmail, onSuccess }: {
       <button
         type="submit"
         disabled={!stripe || loading}
-        className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest py-4 hover:bg-s-red hover:text-white transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest py-4 hover:opacity-80 transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {loading ? 'Processing…' : 'Pay Now'}
       </button>

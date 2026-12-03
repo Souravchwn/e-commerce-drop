@@ -38,17 +38,14 @@ export default async function ConfirmationPage({
 
   const copy = {
     succeeded: {
-      eyebrow: 'Order Confirmed',
       title:   'Thank you.',
       body:    'Your order has been received. You will be contacted once payment is verified and your piece is prepared for shipment.',
     },
     processing: {
-      eyebrow: 'Payment Processing',
       title:   'Almost there.',
       body:    'Your payment is being processed. You will receive confirmation once it settles — no further action is needed.',
     },
     failed: {
-      eyebrow: 'Payment Failed',
       title:   'Something went wrong.',
       body:    'Your payment could not be completed and you have not been charged. Please return to your cart and try again.',
     },
@@ -72,11 +69,7 @@ export default async function ConfirmationPage({
             )}
           </div>
 
-          <p className="text-xs font-semibold uppercase tracking-widest text-s-red mb-2">
-            {copy.eyebrow}
-          </p>
-
-          <h1 className="text-4xl font-black uppercase leading-none text-s-fg mb-4">
+          <h1 className="font-serif text-5xl leading-[0.95] text-s-fg mb-4">
             {copy.title}
           </h1>
 
@@ -93,7 +86,7 @@ export default async function ConfirmationPage({
 
           <Link
             href={state === 'failed' ? '/cart' : '/'}
-            className="inline-block bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest px-8 py-3 hover:bg-s-red hover:text-white transition-colors duration-150"
+            className="inline-block bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest px-8 py-3 hover:opacity-80 transition-opacity duration-150"
           >
             {state === 'failed' ? 'Back to Cart' : 'Back to Shop'}
           </Link>

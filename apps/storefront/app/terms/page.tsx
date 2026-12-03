@@ -41,10 +41,8 @@ const TERMS = [
 export default function TermsPage() {
   return (
     <PageShell
-      eyebrow="Terms of sale"
-      title={<>The <span className="italic text-s-red">fine</span> print.</>}
+      title={<>The <span className="italic">fine</span> print.</>}
       intro="How buying from a drop works. Last updated December 2026."
-      art="bust"
     >
       <Clauses items={TERMS} />
     </PageShell>

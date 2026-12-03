@@ -12,6 +12,7 @@ const NAV = [
   ['/admin/pieces', 'Pieces'],
   ['/admin/drops', 'Drops'],
   ['/admin/categories', 'Categories'],
+  ['/admin/settings', 'Site settings'],
   ['/admin/people', 'Alerts & messages'],
 ] as const
 
@@ -26,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link key={href} href={href} className="text-s-muted hover:text-s-fg transition-colors">{label}</Link>
             ))}
             <form action={adminLogoutAction} className="ml-auto">
-              <button className="text-s-muted hover:text-s-red transition-colors">Log out</button>
+              <button className="text-s-muted hover:opacity-70 transition-colors">Log out</button>
             </form>
           </nav>
         )}

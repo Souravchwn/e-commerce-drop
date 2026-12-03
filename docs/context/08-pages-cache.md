@@ -6,11 +6,12 @@
 
 | Route | Rendering | Notes |
 |-------|-----------|-------|
-| `/` | Server, ISR 60s | Hero + the open drop's pieces (or the next drop's preview) + alerts band |
-| `/drop` | Server, ISR 60s | Next drop: countdown, preview pieces, alert sign-up; later and past drops |
-| `/shop` | Server, ISR 60s | The open drop's pieces. "Closed between drops" state with countdown otherwise. Header shows the Shop link only while a drop is open (`lib/drops.ts → dropState`) |
-| `/collection` | Server, ISR 60s | "View All": every visible work with filters (On view / Coming / Sold) |
-| `/products/[slug]` | Server, ISR 30s | Full product detail + `DropCountdown` client island |
+| `/` | Server, ISR 60s | `SaleBanner` for the open (or next) drop, drops rail, lot grid, quote band, past banners, alerts band |
+| `/drops` | Server, dynamic (reads `?show=past`) | Current and upcoming, or past, as a list of `SaleBanner`s |
+| `/drops/[slug]` | Server, ISR 60s | One sale: hero, stats strip, show/sort/search, lot grid. **Phase 2 auctions live on this page.** |
+| `/drop`, `/shop` | Server redirect | Old URLs. Send visitors to the relevant `/drops/[slug]` |
+| `/collection` | Server, dynamic (`?category=slug`) | Every visible work across drops, with show/sort/search; filtered to one category from the home page tiles |
+| `/products/[slug]` | Server, ISR 30s | Lot page: thumbnails + large image, catalogue block, `PurchasePanel`, accordions, "More from this drop" rail |
 | `/cart` | Server shell + Client | Reads the `gx_cart` cookie, loads the piece from Postgres, renders `CartSummary` |
 | `/account`, `/account/login`, `/account/signup` | Dynamic | Own email + password auth (`lib/customer.ts`); random session token in httpOnly `gx_token` (only its hash is stored), readable `gx_signed_in` flag for the header only |
 | `/order/confirmation` | Server | Reads `payment_intent` query param, shows the order and clears the cart |
@@ -19,7 +20,7 @@
 | `/contact` | Static + server action | Contact form → `contact_messages` + owner email via Resend |
 | `/news`, `/about`, `/terms`, `/privacy`, `/faq`, `/stores` | Static | Content pages on `components/PageShell.tsx` |
 
-Old routes `/previews/*` → `/drop` and `/mailing` → `/alerts` redirect (next.config.mjs).
+Old routes `/previews/*` → `/drops` and `/mailing` → `/alerts` redirect (next.config.mjs).
 
 ---
 
@@ -33,6 +34,7 @@ Uses Next.js `unstable_cache` with tags.
 | `products` | every `/admin` save (`revalidateTag` + `revalidatePath`) |
 | `products` | `/api/admin/release-item` (on release) |
 | `products` | `/api/cron/expire-reservations` (on hold) |
+| `settings` | `/admin/settings` and category/drop picture saves (`refreshSite()`) |
 
 All invalidations call `revalidateTag(...)` at the end of their success path.
 

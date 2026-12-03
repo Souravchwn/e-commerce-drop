@@ -19,7 +19,34 @@ export type ProductStatus = 'upcoming' | 'live' | 'reserved' | 'admin_hold' | 's
 /** Statuses that must never be shown or sold on the storefront (wire holds — Boundary 2). */
 export const HIDDEN_STATUSES: ProductStatus[] = ['reserved', 'admin_hold']
 
-export interface Product {
+/**
+ * How a drop sells. Every drop is 'fixed_price' today; 'auction' is reserved for
+ * phase 2 so lots, pages and the data model don't have to change shape later.
+ */
+export type SaleFormat = 'fixed_price' | 'auction'
+
+/** Catalogue detail shown on lot cards and the lot page. All optional. */
+export interface LotDetails {
+  lotNumber?:       number | null
+  maker?:           string | null   // artist or workshop
+  makerDates?:      string | null   // e.g. "1928–1987"
+  period?:          string | null   // e.g. "Roman, 2nd century"
+  medium?:          string | null   // e.g. "Marble"
+  estimateLow?:     number | null   // whole USD
+  estimateHigh?:    number | null
+  categorySlug?:    string | null
+  categoryTitle?:   string | null
+}
+
+/** Where a lot belongs, so it can link back to its sale. */
+export interface LotSale {
+  dropSlug?:   string | null
+  dropTitle?:  string | null
+  dropNumber?: number | null
+  format?:     SaleFormat
+}
+
+export interface Product extends LotDetails, LotSale {
   _id:              string
   title:            string
   slug:             { current: string }
@@ -32,9 +59,11 @@ export interface Product {
   dimensions:       Dimensions | null
   hsCode:           string | null
   countryOfOrigin:  string | null
+  provenance?:      string | null
+  conditionReport?: string | null
 }
 
-export interface ProductListItem {
+export interface ProductListItem extends LotDetails, LotSale {
   _id:      string
   title:    string
   slug:     { current: string }
@@ -55,6 +84,9 @@ export interface Drop {
   opensAt:  string          // ISO 8601 UTC
   summary?: string | null
   coverUrl?: string | null
+  /** Wide banner image; falls back to `coverUrl`, then the first piece */
+  heroUrl?:  string | null
+  format:    SaleFormat
   /** Visible pieces only — wire-held pieces are excluded */
   pieces:   ProductListItem[]
 }

@@ -2,8 +2,10 @@
 
 import { useFormState, useFormStatus } from 'react-dom'
 import {
-  adminLoginAction, savePieceAction, saveDropAction, type FormState,
+  adminLoginAction, savePieceAction, saveDropAction, saveSettingsAction, saveCategoryImageAction, type FormState,
 } from './actions'
+import ImageField from './ImageField'
+import { SLOTS } from '../../lib/settings-slots'
 
 const input = 'w-full bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg'
 const label = 'block text-2xs font-semibold uppercase tracking-[0.2em] text-s-muted mb-1.5'
@@ -14,7 +16,7 @@ function Save({ children = 'Save', busy = 'Saving…' }: { children?: React.Reac
   return (
     <button
       disabled={pending}
-      className="bg-s-fg text-s-bg px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-s-red transition-colors disabled:opacity-50"
+      className="bg-s-fg text-s-bg px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] hover:opacity-80 transition-opacity disabled:opacity-50"
     >
       {pending ? busy : children}
     </button>
@@ -49,6 +51,9 @@ export interface PieceFormValues {
   dropId?: string | null; categoryId?: string | null; published?: boolean; status?: string
   weight?: number | null; length?: string | null; width?: string | null; height?: string | null
   hsCode?: string | null; country?: string | null; sortOrder?: number
+  lotNumber?: number | null; maker?: string | null; makerDates?: string | null; period?: string | null
+  medium?: string | null; provenance?: string | null; conditionReport?: string | null
+  estimateLow?: number | null; estimateHigh?: number | null
 }
 
 export function PieceForm({ v, drops, categories, locked }: {
@@ -76,6 +81,24 @@ export function PieceForm({ v, drops, categories, locked }: {
         <textarea id="description" name="description" rows={7} defaultValue={v.description} className={input} />
         <p className={hint}>Leave a blank line between paragraphs. The first one is the short blurb on the cards.</p>
       </div>
+
+      <fieldset className="border-t border-s-border pt-6">
+        <legend className={`${label} pr-3`}>Catalogue entry</legend>
+        <div className="grid sm:grid-cols-[100px,1fr,1fr] gap-4">
+          <div><label htmlFor="lotNumber" className={label}>Lot no.</label><input id="lotNumber" name="lotNumber" type="number" min={1} step={1} defaultValue={v.lotNumber ?? ''} className={input} /></div>
+          <div><label htmlFor="maker" className={label}>Artist or maker</label><input id="maker" name="maker" defaultValue={v.maker ?? ''} className={input} /></div>
+          <div><label htmlFor="makerDates" className={label}>Their dates</label><input id="makerDates" name="makerDates" placeholder="1928 to 1987" defaultValue={v.makerDates ?? ''} className={input} /></div>
+          <div className="sm:col-span-2"><label htmlFor="period" className={label}>Period or year</label><input id="period" name="period" placeholder="Roman, 2nd century" defaultValue={v.period ?? ''} className={input} /></div>
+          <div><label htmlFor="medium" className={label}>Medium</label><input id="medium" name="medium" placeholder="Marble" defaultValue={v.medium ?? ''} className={input} /></div>
+          <div><label htmlFor="estimateLow" className={label}>Estimate low (USD)</label><input id="estimateLow" name="estimateLow" type="number" min={1} step={1} defaultValue={v.estimateLow ?? ''} className={input} /></div>
+          <div><label htmlFor="estimateHigh" className={label}>Estimate high (USD)</label><input id="estimateHigh" name="estimateHigh" type="number" min={1} step={1} defaultValue={v.estimateHigh ?? ''} className={input} /></div>
+        </div>
+        <label htmlFor="conditionReport" className={`${label} mt-4`}>Condition report</label>
+        <textarea id="conditionReport" name="conditionReport" rows={3} defaultValue={v.conditionReport ?? ''} className={input} />
+        <label htmlFor="provenance" className={`${label} mt-4`}>Provenance</label>
+        <textarea id="provenance" name="provenance" rows={3} defaultValue={v.provenance ?? ''} className={input} />
+        <p className={hint}>All optional. They appear on the lot page and the cards. An estimate is shown beside the price.</p>
+      </fieldset>
 
       <div>
         <label htmlFor="photos" className={label}>Add photos</label>
@@ -140,11 +163,11 @@ export function PieceForm({ v, drops, categories, locked }: {
 }
 
 export function DropForm({ v }: {
-  v: { id?: string; title?: string; opensAt?: string; summary?: string | null; coverUrl?: string | null }
+  v: { id?: string; title?: string; opensAt?: string; summary?: string | null; coverUrl?: string | null; heroUrl?: string | null }
 }) {
   const [state, action] = useFormState(saveDropAction, null)
   return (
-    <form action={action} className="space-y-6 max-w-xl">
+    <form action={action} className="space-y-6 max-w-2xl">
       {v.id && <input type="hidden" name="id" value={v.id} />}
       <div>
         <label htmlFor="title" className={label}>Drop name</label>
@@ -159,13 +182,80 @@ export function DropForm({ v }: {
         <label htmlFor="summary" className={label}>Short summary</label>
         <textarea id="summary" name="summary" rows={3} maxLength={320} defaultValue={v.summary ?? ''} className={input} />
       </div>
+      <ImageField
+        name="cover"
+        title="Cover picture (square)"
+        hint="The square picture in the drops strip. Empty: the first piece’s photo."
+        current={v.coverUrl}
+      />
+      <ImageField
+        name="hero"
+        title="Banner picture (wide)"
+        hint="The wide picture behind the drop’s name on the home page, the drops page and the drop’s own page. Empty: the cover is used."
+        current={v.heroUrl}
+      />
       <div>
-        <label htmlFor="coverUrl" className={label}>Cover image link (optional)</label>
-        <input id="coverUrl" name="coverUrl" defaultValue={v.coverUrl ?? ''} placeholder="https://…" className={input} />
-        <p className={hint}>Leave empty to use the first piece’s photo.</p>
+        <label htmlFor="format" className={label}>How it sells</label>
+        <select id="format" disabled defaultValue="fixed_price" className={`${input} opacity-70`}>
+          <option value="fixed_price">Fixed price</option>
+          <option value="auction" disabled>Auction (coming later)</option>
+        </select>
+        <p className={hint}>Every drop is fixed price for now. Auctions are planned.</p>
       </div>
       <Msg state={state} />
       <Save>Save drop</Save>
+    </form>
+  )
+}
+
+export function SettingsForm({ values }: { values: Record<string, string> }) {
+  const [state, action] = useFormState(saveSettingsAction, null)
+  const groups = Array.from(new Set(SLOTS.map((s) => s.group)))
+  return (
+    <form action={action} className="space-y-14 max-w-3xl">
+      {groups.map((group) => (
+        <section key={group}>
+          <h2 className="font-serif text-3xl text-s-fg mb-6 pb-3 border-b border-s-border">{group}</h2>
+          <div className="space-y-8">
+            {SLOTS.filter((s) => s.group === group).map((slot) =>
+              slot.kind === 'image' ? (
+                <ImageField key={slot.key} name={slot.key} title={slot.label} hint={slot.hint} current={values[slot.key]} />
+              ) : slot.kind === 'longtext' ? (
+                <div key={slot.key}>
+                  <label htmlFor={slot.key} className={label}>{slot.label}</label>
+                  <textarea id={slot.key} name={slot.key} rows={3} maxLength={400} defaultValue={values[slot.key]} className={input} />
+                  <p className={hint}>{slot.hint}</p>
+                </div>
+              ) : (
+                <div key={slot.key}>
+                  <label htmlFor={slot.key} className={label}>{slot.label}</label>
+                  <input id={slot.key} name={slot.key} maxLength={slot.kind === 'link' ? 300 : 120} defaultValue={values[slot.key]} className={input} />
+                  <p className={hint}>{slot.hint}</p>
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+      ))}
+      <div className="sticky bottom-0 bg-s-bg border-t border-s-border py-4 flex items-center gap-6">
+        <Save>Save settings</Save>
+        <Msg state={state} />
+      </div>
+    </form>
+  )
+}
+
+export function CategoryImageForm({ id, title, imageUrl }: { id: string; title: string; imageUrl: string | null }) {
+  const [state, action] = useFormState(saveCategoryImageAction, null)
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="title" value={title} />
+      <ImageField name="image" title="Picture for the home page" hint="Square works best. A category without a picture is not shown on the site." current={imageUrl} />
+      <div className="flex items-center gap-4">
+        <Save>Save picture</Save>
+        <Msg state={state} />
+      </div>
     </form>
   )
 }

@@ -1,12 +1,15 @@
-import Link from 'next/link'
+import Image from 'next/image'
 import PageShell from '../../components/PageShell'
-import Reveal from '../../components/art/Reveal'
-import { BauhausComposition } from '../../components/art/Art'
+import TextLink from '../../components/ui/TextLink'
+import { getAllProducts } from '../../lib/catalog'
+import { visibleLots } from '../../lib/catalog-view'
+import { siteSettings } from '../../lib/settings'
 
 export const metadata = { title: 'About' }
+export const revalidate = 300
 
 const FACTS = [
-  ['Per drop',  '5–7 pieces'],
+  ['Per drop',  '5 to 7 pieces'],
   ['Editions',  'One of one'],
   ['Shipping',  'Crated, worldwide'],
   ['Payment',   'Card, or wire from $5k'],
@@ -14,12 +17,15 @@ const FACTS = [
   ['Returns',   'If not as described'],
 ]
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const cfg = await siteSettings()
+  const picture = cfg['about.image'] || null
+  const lots = picture ? [] : visibleLots(await getAllProducts().catch(() => []), { byLot: false })
+  const piece = lots.find((p) => p.images?.[0]?.url) ?? null
+
   return (
     <PageShell
-      eyebrow="About"
-      title={<>Every piece, <span className="italic text-s-red">one</span> of one.</>}
-      art="bust"
+      title={<>Every piece, <span className="italic">one</span> of one.</>}
       width="wide"
     >
       <div className="grid lg:grid-cols-[1.3fr,1fr] gap-14 items-start">
@@ -42,19 +48,28 @@ export default function AboutPage() {
               Works are crated, insured and delivered by fine-art shippers to almost anywhere in the world.
             </p>
           </div>
-          <div className="flex flex-wrap gap-4 pt-4">
-            <Link href="/drop" className="bg-s-red text-white text-xs font-semibold uppercase tracking-[0.2em] px-6 py-4 hover:bg-s-fg hover:text-s-bg transition-colors duration-300">
-              See the next drop
-            </Link>
-            <Link href="/contact" className="text-xs font-semibold uppercase tracking-[0.2em] px-2 py-4 text-s-fg hover:text-s-red">
-              Consign a piece →
-            </Link>
+          <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4">
+            <TextLink href="/drops">See the drops</TextLink>
+            <TextLink href="/contact">Consign a piece</TextLink>
           </div>
         </div>
 
-        <Reveal>
-          <BauhausComposition className="w-full max-w-[380px] text-s-fg mx-auto" />
-        </Reveal>
+        {picture && (
+          <div className="relative aspect-[4/5] bg-s-bg-sub overflow-hidden">
+            <Image src={picture} alt="" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
+          </div>
+        )}
+        {piece && (
+          <div className="relative aspect-[4/5] bg-s-bg-sub overflow-hidden">
+            <Image
+              src={piece.images[0].url}
+              alt={piece.title}
+              fill
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className="object-contain object-bottom p-10"
+            />
+          </div>
+        )}
       </div>
 
       <dl className="mt-20 grid grid-cols-2 sm:grid-cols-3 border-t border-l border-s-border">

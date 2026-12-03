@@ -50,6 +50,8 @@ apps/storefront/
   types/index.ts          ← WIRE_THRESHOLD_CENTS, all shared types
   lib/db.ts               ← Postgres via `pg` (server-only)
   lib/catalog.ts          ← catalogue reads (cached, tag `products`), setPieceStatus
+  lib/pricing.ts          ← describePrice: how a lot's price reads (phase 2 adds current bid here)
+  lib/catalog-view.ts     ← visibleLots: hides wire-held pieces, orders lots
   lib/cart.ts             ← gx_cart cookie
   lib/checkout.ts         ← pre-payment checks (price/status/drop time from Postgres)
   lib/holds.ts            ← releaseHold — the ONLY path out of admin_hold

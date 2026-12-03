@@ -28,7 +28,7 @@ export default function StoresPage() {
           </p>
           <a
             href="mailto:hello@galeriaxolo.com"
-            className="inline-block text-xs font-bold uppercase tracking-widest text-s-fg hover:text-s-red transition-colors"
+            className="inline-block text-xs font-bold uppercase tracking-widest text-s-fg hover:opacity-70 transition-colors"
           >
             Request a viewing →
           </a>

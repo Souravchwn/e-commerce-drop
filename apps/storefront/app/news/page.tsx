@@ -10,14 +10,14 @@ const NEWS = [
     label:   'Next drop',
     title:   'Drop 02 · Clay & Stone, opening December 19',
     excerpt: 'A marble head of a youth, a terracotta woman and a carved netsuke. Previews are up now.',
-    href:    '/drop',
+    href:    '/drops',
   },
   {
     date:    '2026-11-12',
     label:   'Drop',
     title:   'Drop 01 · Marble & Bronze is open',
     excerpt: 'Six works in marble and bronze, from a head of Herakles to a seated Buddha.',
-    href:    '/shop',
+    href:    '/drops',
   },
   {
     date:    '2026-10-20',
@@ -35,10 +35,8 @@ function formatDate(iso: string) {
 export default function NewsPage() {
   return (
     <PageShell
-      eyebrow="News"
-      title={<>From the <span className="italic text-s-red">gallery</span>.</>}
+      title={<>From the <span className="italic">gallery</span>.</>}
       intro="Drop announcements and gallery notes."
-      art="star"
       width="wide"
     >
       <ul className="border-t border-s-border">
@@ -47,13 +45,13 @@ export default function NewsPage() {
             <Link href={item.href} className="group grid sm:grid-cols-[12rem,1fr,auto] gap-3 sm:gap-10 py-8 items-baseline">
               <div>
                 <p className="text-xs text-s-muted tabular-nums">{formatDate(item.date)}</p>
-                <p className="text-2xs uppercase tracking-[0.2em] text-s-red font-semibold mt-1">{item.label}</p>
+                <p className="text-2xs uppercase tracking-[0.2em] text-s-muted font-semibold mt-1">{item.label}</p>
               </div>
               <div>
                 <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-s-fg group-hover:italic transition-all">{item.title}</h2>
                 <p className="mt-2 text-sm text-s-muted leading-relaxed max-w-2xl">{item.excerpt}</p>
               </div>
-              <span className="hidden sm:block text-s-muted group-hover:text-s-red transition-colors" aria-hidden="true">→</span>
+              <span className="hidden sm:block text-s-muted group-hover:opacity-70 transition-colors" aria-hidden="true">→</span>
             </Link>
           </li>
         ))}

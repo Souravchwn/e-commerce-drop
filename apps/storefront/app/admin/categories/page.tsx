@@ -1,6 +1,7 @@
 import { requireAdmin } from '../../../lib/admin'
 import { listAdminCategories } from '../../../lib/admin-data'
 import { saveCategoryAction, deleteCategoryAction } from '../actions'
+import { CategoryImageForm } from '../forms'
 import { H1, Empty, btn } from '../ui'
 
 export default async function CategoriesPage() {
@@ -10,7 +11,8 @@ export default async function CategoriesPage() {
     <>
       <H1>Categories</H1>
       <p className="text-sm text-s-muted max-w-xl mb-8">
-        For your own organising only. The website doesn’t show categories, since each drop is just 5–7 pieces.
+        Group your pieces here. A category that has a picture and at least one piece on sale appears as a tile on the
+        home page and links to its pieces in the collection. Categories without a picture stay private.
       </p>
       <form action={saveCategoryAction} className="flex gap-3 max-w-md mb-10">
         <input name="title" required maxLength={60} placeholder="New category, e.g. Bronze" className="flex-1 bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg" />
@@ -19,15 +21,18 @@ export default async function CategoriesPage() {
       {cats.length === 0 ? <Empty>No categories yet.</Empty> : (
         <ul className="divide-y divide-s-border border-y border-s-border">
           {cats.map((c) => (
-            <li key={c.id} className="py-3 flex items-center justify-between gap-4">
-              <span className="font-serif text-xl text-s-fg">{c.title}</span>
-              <span className="flex items-center gap-4 text-sm text-s-muted">
-                {c.piece_count} pieces
-                <form action={deleteCategoryAction}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <button className="text-xs uppercase tracking-[0.15em] hover:text-s-red">Delete</button>
-                </form>
-              </span>
+            <li key={c.id} className="py-6">
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <span className="font-serif text-2xl text-s-fg">{c.title}</span>
+                <span className="flex items-center gap-4 text-sm text-s-muted">
+                  {c.piece_count} pieces
+                  <form action={deleteCategoryAction}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <button className="text-xs uppercase tracking-[0.15em] hover:opacity-70">Delete</button>
+                  </form>
+                </span>
+              </div>
+              <CategoryImageForm id={c.id} title={c.title} imageUrl={c.image_url} />
             </li>
           ))}
         </ul>

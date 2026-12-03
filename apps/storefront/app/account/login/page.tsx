@@ -9,8 +9,7 @@ export default async function LogInPage({ searchParams }: { searchParams: { next
   if (await getCustomer()) redirect('/account')
   return (
     <AuthLayout
-      eyebrow="Log in"
-      title={<>Welcome <span className="italic text-s-red">back</span>.</>}
+      title={<>Welcome <span className="italic">back</span>.</>}
       intro="Log in to see your orders and manage drop alerts."
     >
       <AuthForm mode="login" next={searchParams.next} />

@@ -15,9 +15,7 @@ export default async function CartPage() {
 
   return (
     <PageShell
-      eyebrow="Cart"
-      title={piece ? <>Your <span className="italic text-s-red">piece</span>.</> : <>Nothing here, <span className="italic text-s-red">yet</span>.</>}
-      art="leaf"
+      title={piece ? <>Your <span className="italic">piece</span>.</> : <>Nothing here, <span className="italic">yet</span>.</>}
       width="wide"
     >
       {piece ? (
@@ -34,8 +32,8 @@ export default async function CartPage() {
             Your cart is empty. Pieces are added from the drop while it&rsquo;s open.
           </p>
           <Link
-            href="/drop"
-            className="bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] px-8 py-4 hover:bg-s-red hover:text-white transition-colors duration-300"
+            href="/drops"
+            className="bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] px-8 py-4 hover:opacity-80 transition-colors duration-300"
           >
             See the drop
           </Link>

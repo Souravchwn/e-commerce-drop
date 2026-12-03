@@ -40,16 +40,14 @@ const FAQS = [
 export default function FaqPage() {
   return (
     <PageShell
-      eyebrow="FAQ"
-      title={<>Questions, <span className="italic text-s-red">answered</span>.</>}
-      art="leaf"
+      title={<>Questions, <span className="italic">answered</span>.</>}
     >
       <div className="border-t border-s-border">
         {FAQS.map(({ q, a }) => (
           <details key={q} className="group border-b border-s-border">
             <summary className="flex items-center justify-between gap-6 py-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span className="font-serif text-2xl sm:text-3xl text-s-fg group-open:italic">{q}</span>
-              <span className="text-s-red text-2xl leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+              <span className="text-s-fg text-2xl leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <p className="pb-6 -mt-2 text-sm text-s-muted leading-relaxed max-w-xl">{a}</p>
           </details>

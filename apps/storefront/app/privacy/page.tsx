@@ -36,10 +36,8 @@ const POLICY = [
 export default function PrivacyPage() {
   return (
     <PageShell
-      eyebrow="Privacy policy"
-      title={<>Your data, <span className="italic text-s-red">kept</span> small.</>}
+      title={<>Your data, <span className="italic">kept</span> small.</>}
       intro="What we collect, why, and how to have it removed. Last updated December 2026."
-      art="star"
     >
       <Clauses items={POLICY} />
     </PageShell>

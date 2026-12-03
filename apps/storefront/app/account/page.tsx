@@ -20,13 +20,11 @@ export default async function AccountPage() {
 
   return (
     <PageShell
-      eyebrow="Your account"
       title={
         customer.first_name
-          ? <>Hello, <span className="italic text-s-red">{customer.first_name}</span>.</>
+          ? <>Hello, <span className="italic">{customer.first_name}</span>.</>
           : <>Hello.</>
       }
-      art="leaf"
       width="wide"
     >
       <div className="grid lg:grid-cols-[1fr,1.4fr] gap-14">
@@ -61,7 +59,7 @@ export default async function AccountPage() {
           </div>
 
           <form action={logOutAction}>
-            <button className="text-xs font-semibold uppercase tracking-[0.2em] text-s-muted hover:text-s-red transition-colors">
+            <button className="text-xs font-semibold uppercase tracking-[0.2em] text-s-muted hover:opacity-70 transition-colors">
               Log out
             </button>
           </form>
@@ -73,7 +71,7 @@ export default async function AccountPage() {
             <div className="border-y border-s-border py-10">
               <p className="font-serif text-2xl italic text-s-muted">No orders yet.</p>
               <p className="mt-2 text-sm text-s-muted">Pieces you buy while logged in will appear here.</p>
-              <Link href="/drop" className="mt-6 inline-block text-xs font-semibold uppercase tracking-[0.2em] text-s-fg hover:text-s-red">
+              <Link href="/drops" className="mt-6 inline-block text-xs font-semibold uppercase tracking-[0.2em] text-s-fg hover:opacity-70">
                 See the next drop →
               </Link>
             </div>

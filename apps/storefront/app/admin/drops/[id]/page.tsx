@@ -16,7 +16,7 @@ export default async function EditDrop({ params }: { params: { id: string } }) {
       <H1>{drop ? drop.title : 'Plan a drop'}</H1>
       <DropForm
         v={drop ? {
-          id: drop.id, title: drop.title, summary: drop.summary, coverUrl: drop.cover_url,
+          id: drop.id, title: drop.title, summary: drop.summary, coverUrl: drop.cover_url, heroUrl: drop.hero_url,
           opensAt: new Date(drop.opens_at).toISOString().slice(0, 16),
         } : {}}
       />

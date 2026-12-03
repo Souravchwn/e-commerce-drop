@@ -66,7 +66,7 @@ export default function CartSummary({ title, priceCents, customerEmail }: CartSu
     return (
       <div className="flex flex-col items-start gap-3 py-8">
         <p className="text-sm text-s-red font-semibold" role="alert">{error}</p>
-        <a href="/drop" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to the drop</a>
+        <a href="/drops" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to the drop</a>
       </div>
     )
   }
@@ -86,7 +86,7 @@ export default function CartSummary({ title, priceCents, customerEmail }: CartSu
           <form action={removeFromCartAction}>
             <button
               type="submit"
-              className="text-2xs uppercase tracking-widest text-s-muted hover:text-s-red transition-colors"
+              className="text-2xs uppercase tracking-widest text-s-muted hover:opacity-70 transition-colors"
               aria-label={`Remove ${title} from cart`}
             >
               Remove

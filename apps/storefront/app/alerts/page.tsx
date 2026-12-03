@@ -17,8 +17,7 @@ export default async function AlertsPage() {
   const next = upcoming[0]
   return (
     <PageShell
-      eyebrow="Drop alerts"
-      title={<>Upcoming drops, <span className="italic text-s-red">before</span> they open.</>}
+      title={<>Upcoming drops, <span className="italic">before</span> they open.</>}
       intro={
         next ? (
           <>
@@ -29,7 +28,6 @@ export default async function AlertsPage() {
           'Each drop is five to seven one-of-one pieces. Leave your email to hear before the next one opens.'
         )
       }
-      art="star"
     >
       <AlertSignup label="Sign me up" />
       <ul className="mt-14 grid sm:grid-cols-3 gap-8">

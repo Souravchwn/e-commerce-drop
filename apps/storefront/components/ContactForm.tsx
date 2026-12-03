@@ -13,7 +13,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] px-8 py-4 hover:bg-s-red hover:text-white transition-colors duration-300 disabled:opacity-60"
+      className="bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] px-8 py-4 hover:opacity-80 transition-colors duration-300 disabled:opacity-60"
     >
       {pending ? 'Sending…' : 'Send message'}
     </button>

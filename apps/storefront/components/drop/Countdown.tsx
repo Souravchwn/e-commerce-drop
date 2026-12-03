@@ -25,10 +25,13 @@ export default function Countdown({
   to,
   size = 'lg',
   tone = 'default',
+  caption = 'Opens in',
 }: {
   to: string
-  size?: 'lg' | 'sm'
+  size?: 'lg' | 'sm' | 'box'
   tone?: 'default' | 'inverted'
+  /** Small caption inside the box variant, e.g. "Opens in" */
+  caption?: string
 }) {
   const target = new Date(to).getTime()
   const router = useRouter()
@@ -47,6 +50,29 @@ export default function Countdown({
   const cells: [string, number][] = [
     ['Days', t?.days ?? 0], ['Hours', t?.hours ?? 0], ['Min', t?.minutes ?? 0], ['Sec', t?.seconds ?? 0],
   ]
+  if (size === 'box') {
+    return (
+      <div
+        className={`bg-s-fg text-s-bg px-5 py-4 min-w-[260px] ${t ? '' : 'invisible'}`}
+        role="timer"
+        aria-label={t ? `${t.days} days, ${t.hours} hours and ${t.minutes} minutes until the drop opens` : undefined}
+      >
+        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] opacity-80 mb-1">{caption}</p>
+        <div className="flex items-start justify-center">
+          {cells.map(([label, v], i) => (
+            <div key={label} className="flex items-start">
+              <div className="flex flex-col items-center">
+                <span className="font-serif text-4xl sm:text-5xl tabular-nums leading-none">{pad(v)}</span>
+                <span className="mt-1 text-[9px] uppercase tracking-[0.18em] opacity-60">{label}</span>
+              </div>
+              {i < 3 && <span className="font-serif text-4xl sm:text-5xl leading-none mx-1.5 opacity-60" aria-hidden="true">:</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   const big = size === 'lg'
   const fg  = tone === 'inverted' ? 'text-s-bg' : 'text-s-fg'
   const sub = tone === 'inverted' ? 'text-s-bg opacity-70' : 'text-s-muted'
@@ -67,7 +93,7 @@ export default function Countdown({
           </div>
           {i < 3 && (
             <span
-              className={`font-serif text-s-red leading-none ${big ? 'text-[44px] sm:text-[88px] mx-2 sm:mx-5' : 'text-3xl mx-2'}`}
+              className={`font-serif ${sub} leading-none ${big ? 'text-[44px] sm:text-[88px] mx-2 sm:mx-5' : 'text-3xl mx-2'}`}
               aria-hidden="true"
             >
               :
