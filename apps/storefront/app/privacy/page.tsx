@@ -17,7 +17,7 @@ const POLICY = [
   },
   {
     title: 'Services we use',
-    body: 'Stripe (payments), Medusa (orders and accounts), Sanity (catalogue), Resend (email) and our hosting and database providers. Each handles data under its own privacy policy.',
+    body: 'Stripe (payments), Resend (email) and our hosting and database providers. Each handles data under its own privacy policy.',
   },
   {
     title: 'Cookies',

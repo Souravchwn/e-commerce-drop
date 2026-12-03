@@ -1,8 +1,7 @@
 # Database — PostgreSQL
 
 Migrations live in `supabase/migrations/` — run in order against the app database.
-Locally `docker compose up -d` creates the `gallery` (storefront) and `medusa`
-databases on `localhost:55432` and applies every migration on first start
+Locally `docker compose up -d` creates the `gallery` database on `localhost:55432` and applies every migration on first start
 (`docker compose down -v` to reset). In production any Postgres works,
 e.g. Supabase via its SQL editor.
 
@@ -20,8 +19,8 @@ Tracks 48-hour wire-transfer holds on 1-of-1 items.
 
 ```sql
 id                UUID        PK
-cart_id           TEXT        Medusa cart ID
-product_id        TEXT        Medusa product ID
+cart_id           TEXT        checkout id from the gx_cart cookie
+product_id        TEXT        products.id (uuid as text)
 stripe_pi_id      TEXT        Stripe PaymentIntent ID
 status            TEXT        'reserved' | 'admin_hold' | 'released' | 'completed'
 reserved_at       TIMESTAMPTZ when hold was created
@@ -83,3 +82,12 @@ Server-side only — direct `pg` pool on `DATABASE_URL`. No Supabase client / an
 | `countRecentWireHolds()` | wire-intent rate limiting (per email / per IP, 24h) |
 | `listReservations()` / `listExpiredReservations()` | admin list, expiry cron |
 | `isWebhookEventProcessed()` / `markWebhookEventProcessed()` | Boundary 1 idempotency (DB errors throw → Stripe retries) |
+
+
+---
+
+## Other tables
+- `008_catalog.sql`: `categories`, `drops`, `products`, view `catalog_products` (see `03-catalog-admin.md`).
+- `007_orders_and_accounts.sql`: `customers`, `customer_sessions`, `auth_attempts`, `orders`.
+- `005`/`006`: `drop_alert_subscribers`, `contact_messages`.
+- All tables have RLS enabled; the app connects with a privileged server connection.

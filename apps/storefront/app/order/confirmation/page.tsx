@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import Footer from '../../../components/Footer'
 import { stripe } from '../../../lib/stripe'
+import { getOrderByPI } from '../../../lib/orders'
+import ClearCartOnMount from '../../../components/ClearCartOnMount'
 
 export const metadata = { title: 'Order Confirmed' }
 export const dynamic = 'force-dynamic'
@@ -26,9 +28,13 @@ async function getPaymentState(paymentIntentId?: string): Promise<PaymentState> 
 export default async function ConfirmationPage({
   searchParams,
 }: {
-  searchParams: { cart_id?: string; payment_intent?: string }
+  searchParams: { payment_intent?: string }
 }) {
   const state = await getPaymentState(searchParams.payment_intent)
+  // The webhook records the order; it may land a moment after the redirect.
+  const order = searchParams.payment_intent
+    ? await getOrderByPI(searchParams.payment_intent).catch(() => null)
+    : null
 
   const copy = {
     succeeded: {
@@ -78,11 +84,12 @@ export default async function ConfirmationPage({
             {copy.body}
           </p>
 
-          {searchParams.cart_id && state !== 'failed' && (
+          {order && state !== 'failed' && (
             <p className="text-2xs font-mono text-s-muted border-t border-s-border pt-4 mb-6">
-              Order ref: {searchParams.cart_id}
+              Order #{order.number} · {order.product_title}
             </p>
           )}
+          {state === 'succeeded' && <ClearCartOnMount />}
 
           <Link
             href={state === 'failed' ? '/cart' : '/'}

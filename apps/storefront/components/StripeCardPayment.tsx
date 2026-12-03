@@ -11,15 +11,13 @@ import {
 import { getStripe } from '../lib/stripe-client'
 
 interface StripeCardPaymentProps {
-  cartId:        string
   amountCents:   number
   clientSecret:  string
   customerEmail: string
   onSuccess:     () => void
 }
 
-function CheckoutForm({ cartId, customerEmail, onSuccess }: {
-  cartId:        string
+function CheckoutForm({ customerEmail, onSuccess }: {
   customerEmail: string
   onSuccess:     () => void
 }) {
@@ -39,7 +37,7 @@ function CheckoutForm({ cartId, customerEmail, onSuccess }: {
     const { error: stripeError } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        return_url:    `${window.location.origin}/order/confirmation?cart_id=${cartId}`,
+        return_url:    `${window.location.origin}/order/confirmation`,
         receipt_email: customerEmail,
       },
     })
@@ -126,7 +124,7 @@ function getAppearance(isDark: boolean) {
   }
 }
 
-export default function StripeCardPayment({ cartId, amountCents, clientSecret, customerEmail, onSuccess }: StripeCardPaymentProps) {
+export default function StripeCardPayment({ amountCents, clientSecret, customerEmail, onSuccess }: StripeCardPaymentProps) {
   // Read the class applied by the inline <script> in layout — already accurate at mount time.
   const [isDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -138,7 +136,7 @@ export default function StripeCardPayment({ cartId, amountCents, clientSecret, c
       stripe={getStripe()}
       options={{ clientSecret, appearance: getAppearance(isDark) }}
     >
-      <CheckoutForm cartId={cartId} customerEmail={customerEmail} onSuccess={onSuccess} />
+      <CheckoutForm customerEmail={customerEmail} onSuccess={onSuccess} />
     </Elements>
   )
 }

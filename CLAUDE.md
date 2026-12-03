@@ -1,7 +1,7 @@
 # Gallery Drop — AI Agent Context Index
 
-Supreme-style luxury art gallery e-commerce. 1-of-1 sculptures/antiques, $500–$25,000 per drop.
-**Stack**: Next.js 14 · Sanity v3 · Medusa v2 · Postgres (Docker locally / Supabase-hosted) · Stripe · Tailwind · pnpm/Turborepo
+Galeria Xolo: luxury 1-of-1 sculpture/antique gallery sold in drops of 5–7 pieces, $500–$25,000 each.
+**Stack**: Next.js 14 (shop + `/admin` + API on Vercel) · Postgres (Docker locally / Supabase or Neon) · Stripe · Resend · Vercel Blob · Tailwind · pnpm/Turborepo. No CMS, no separate backend.
 
 ---
 
@@ -14,8 +14,7 @@ Load only the modules relevant to your task. Each file is self-contained — you
 | 00 | [`docs/context/00-architecture.md`](docs/context/00-architecture.md) | Project structure, stack, monorepo layout, run commands |
 | 01 | [`docs/context/01-environment.md`](docs/context/01-environment.md) | Env vars, secrets, what's safe to expose to browser |
 | 02 | [`docs/context/02-database.md`](docs/context/02-database.md) | Postgres schema, reservation lifecycle, `lib/db.ts` |
-| 03 | [`docs/context/03-sanity.md`](docs/context/03-sanity.md) | CMS schema, GROQ queries, `lib/sanity.ts`, webhook setup |
-| 04 | [`docs/context/04-medusa.md`](docs/context/04-medusa.md) | Medusa config, product status flow, `lib/medusa.ts` |
+| 03 | [`docs/context/03-catalog-admin.md`](docs/context/03-catalog-admin.md) | Catalogue tables, status model, `/admin`, cart cookie, orders & accounts |
 | 05 | [`docs/context/05-payments.md`](docs/context/05-payments.md) | Tier 1 (card) vs Tier 2 (wire), $5k threshold, Stripe setup |
 | 06 | [`docs/context/06-api-routes.md`](docs/context/06-api-routes.md) | All API route contracts, request/response shapes, side effects |
 | 07 | [`docs/context/07-components.md`](docs/context/07-components.md) | React components — props, state machines, render rules |
@@ -41,8 +40,8 @@ Load only the modules relevant to your task. Each file is self-contained — you
 
 ### Product Status Flow
 ```
-Sanity: upcoming → live → reserved → admin_hold → sold
-Medusa: published → draft (wire hold) → published (released) | stays draft (sold)
+products.status:  available → reserved (wire hold) → admin_hold (expired, hidden) → available (human release) | sold
+shop_status (view): upcoming → live (drop opened) → reserved/admin_hold (hidden) → sold
 ```
 
 ### Key File Locations
@@ -50,17 +49,17 @@ Medusa: published → draft (wire hold) → published (released) | stays draft (
 apps/storefront/
   types/index.ts          ← WIRE_THRESHOLD_CENTS, all shared types
   lib/db.ts               ← Postgres via `pg` (server-only)
-  lib/checkout.ts         ← pre-payment availability checks (one piece/cart, not held/sold, drop started)
-  lib/catalog-sync.ts     ← Sanity → Medusa sync (admin button + Sanity webhook)
+  lib/catalog.ts          ← catalogue reads (cached, tag `products`), setPieceStatus
+  lib/cart.ts             ← gx_cart cookie
+  lib/checkout.ts         ← pre-payment checks (price/status/drop time from Postgres)
+  lib/holds.ts            ← releaseHold — the ONLY path out of admin_hold
+  lib/orders.ts           ← orders written by the Stripe webhook
+  lib/customer.ts         ← customer accounts (scrypt, hashed session tokens)
+  lib/admin.ts            ← owner login for /admin (ADMIN_PASSWORD)
   lib/auth.ts             ← constant-time, fail-closed secret checks
-  lib/sanity.ts           ← Sanity client + GROQ queries
   lib/stripe.ts           ← Stripe server SDK (server-only, lazy init)
-  lib/stripe-client.ts    ← Stripe.js browser singleton
-  lib/medusa.ts           ← Medusa JS SDK (store API)
-  lib/medusa-admin.ts     ← Medusa admin API (JWT service user — server-only)
-  app/api/                ← All API routes
-  components/             ← CartSummary, DropCountdown, StripeCardPayment, WirePaymentModule
-apps/studio/schemaTypes/product.ts  ← Sanity schema
-backend/medusa-config.ts            ← Medusa config
+  app/admin/              ← owner area; every page/action calls requireAdmin()
+  app/api/                ← payment-intent, wire-intent, webhooks/stripe, admin/release-item, cron/*
+  components/             ← CartSummary, StripeCardPayment, WirePaymentModule, ...
 supabase/migrations/                ← SQL migrations (run in order)
 ```

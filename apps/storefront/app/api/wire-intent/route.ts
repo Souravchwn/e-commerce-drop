@@ -9,13 +9,14 @@ import {
   isUniqueViolation,
 } from '../../../lib/db'
 import { loadPurchasableCart, CheckoutError } from '../../../lib/checkout'
-import { setProductStatus } from '../../../lib/medusa-admin'
-import { setStatusByMedusaId } from '../../../lib/sanity'
+import { setPieceStatus } from '../../../lib/catalog'
+import { getCustomer } from '../../../lib/customer'
 import { clientIp } from '../../../lib/auth'
 import { getCartTier } from '../../../types'
 import type { WireIntentResponse } from '../../../types'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
 const HOLD_HOURS = 48
 
@@ -28,23 +29,22 @@ const MAX_HOLDS_PER_IP_24H       = 3
 
 // Creates a wire-tier PaymentIntent (customer_balance / bank transfer) and
 // reserves the item for 48 hours.
-// SECURITY: amount and product are derived server-side from the Medusa cart.
+// SECURITY: amount and product are derived server-side (cart cookie + database).
 // The reservation row is claimed BEFORE the Stripe PI exists — the unique
 // partial index makes the claim atomic, so two buyers can never both get bank
 // details for the same piece.
 export async function POST(req: Request): Promise<Response> {
-  let body: { cartId?: string; customerEmail?: string }
+  let body: { customerEmail?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const cartId        = typeof body.cartId === 'string' ? body.cartId : ''
   const customerEmail = typeof body.customerEmail === 'string' ? body.customerEmail.trim() : ''
 
   // ── Validate inputs ──────────────────────────────────────────────────────────
-  if (!cartId || !customerEmail) {
+  if (!customerEmail) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
   if (customerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
@@ -54,7 +54,7 @@ export async function POST(req: Request): Promise<Response> {
   // ── Availability (published, not held/sold, live, drop started) ──────────────
   let item
   try {
-    item = await loadPurchasableCart(cartId)
+    item = await loadPurchasableCart()
   } catch (err) {
     if (err instanceof CheckoutError) {
       return NextResponse.json({ error: err.message }, { status: err.status })
@@ -90,7 +90,7 @@ export async function POST(req: Request): Promise<Response> {
   let reservationId: string
   try {
     const row = await insertReservation({
-      cart_id:        cartId,
+      cart_id:        item.cartId,
       product_id:     item.productId,
       stripe_pi_id:   null,
       customer_email: customerEmail,
@@ -112,13 +112,14 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // ── 2. Create the Stripe PaymentIntent (customer_balance → bank wire) ────────
+  const customer = await getCustomer()
   let paymentIntent
   try {
     // Always a fresh Customer: reusing one looked up by an unverified email
     // would attach this order to a stranger's Stripe cash balance.
     const customer = await stripe.customers.create({
       email:    customerEmail,
-      metadata: { source: 'wire-intent', cart_id: cartId },
+      metadata: { source: 'wire-intent', cart_id: item.cartId },
     })
 
     paymentIntent = await stripe.paymentIntents.create({
@@ -137,12 +138,14 @@ export async function POST(req: Request): Promise<Response> {
           },
         },
       },
+      description:          item.title,
       metadata: {
-        cart_id:        cartId,
+        cart_id:        item.cartId,
         product_id:     item.productId,
         customer_email: customerEmail,
         reservation_id: reservationId,
         tier:           'wire',
+        ...(customer ? { customer_id: customer.id } : {}),
       },
     })
     await setReservationPaymentIntent(reservationId, paymentIntent.id)
@@ -156,13 +159,9 @@ export async function POST(req: Request): Promise<Response> {
     )
   }
 
-  // ── 3. Hide the piece everywhere (DB reservation already blocks checkout) ────
-  const hidden = await setProductStatus(item.productId, 'draft')
-    .catch((err) => { console.error('[wire-intent] Medusa draft failed:', err); return false })
-  if (!hidden) console.error(`[wire-intent] product ${item.productId} still published in Medusa — checkout is still blocked by reservation`)
-
-  await setStatusByMedusaId(item.productId, 'reserved')
-    .catch((err) => console.error('[wire-intent] Sanity status update failed:', err))
+  // ── 3. Hide the piece (the DB reservation already blocks checkout) ──────────
+  await setPieceStatus(item.productId, 'reserved')
+    .catch((err) => console.error('[wire-intent] piece status update failed:', err))
 
   revalidateTag('products')
   revalidateTag(`product-${item.productId}`)

@@ -1,31 +1,21 @@
 import { NextResponse } from 'next/server'
 import { stripe }       from '../../../lib/stripe'
 import { loadPurchasableCart, CheckoutError } from '../../../lib/checkout'
+import { getCustomer }  from '../../../lib/customer'
 import { getCartTier }  from '../../../types'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-// Creates a card-tier PaymentIntent for a cart.
-// SECURITY: amount and product are derived server-side from the Medusa cart —
-// client-supplied amounts are never trusted. Availability (published, not held,
-// not sold, drop started) is checked before any Stripe object exists; the
-// webhook's DB claim is the final guard against two concurrent card payments.
-export async function POST(req: Request): Promise<Response> {
-  let body: { cartId?: string }
-  try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
-  }
-
-  const { cartId } = body
-  if (!cartId || typeof cartId !== 'string') {
-    return NextResponse.json({ error: 'cartId required' }, { status: 400 })
-  }
-
+// Creates a card-tier PaymentIntent for the visitor's cart (httpOnly cookie).
+// SECURITY: amount and product are derived server-side from the database — the client
+// sends nothing. Availability (live, not held, not sold, drop started) is
+// checked before any Stripe object exists; the webhook's DB claim is the final
+// guard against two concurrent card payments.
+export async function POST(): Promise<Response> {
   let item
   try {
-    item = await loadPurchasableCart(cartId)
+    item = await loadPurchasableCart()
   } catch (err) {
     if (err instanceof CheckoutError) {
       return NextResponse.json({ error: err.message }, { status: err.status })
@@ -34,13 +24,15 @@ export async function POST(req: Request): Promise<Response> {
     return NextResponse.json({ error: 'Could not verify availability' }, { status: 503 })
   }
 
-  // Card tier only — wire-tier carts must use /api/wire-intent
+  // Card tier only — wire-tier pieces must use /api/wire-intent
   if (getCartTier(item.amountCents) !== 'card') {
     return NextResponse.json(
-      { error: 'Cart total requires bank wire — use /api/wire-intent' },
+      { error: 'This piece requires a bank wire — use /api/wire-intent' },
       { status: 400 },
     )
   }
+
+  const customer = await getCustomer()
 
   try {
     const paymentIntent = await stripe.paymentIntents.create(
@@ -48,22 +40,25 @@ export async function POST(req: Request): Promise<Response> {
         amount:   item.amountCents,
         currency: 'usd',
         automatic_payment_methods: { enabled: true },
+        description: item.title,
         metadata: {
-          cart_id:    cartId,
-          product_id: item.productId,
-          tier:       'card',
+          cart_id:     item.cartId,
+          product_id:  item.productId,
+          tier:        'card',
+          ...(customer ? { customer_id: customer.id } : {}),
         },
       },
-      // Same cart + amount → same PI on page reloads instead of a new one each time.
-      { idempotencyKey: `card-pi:${cartId}:${item.productId}:${item.amountCents}` },
+      // Same checkout + piece + price → same PI on reloads instead of a new one each time.
+      { idempotencyKey: `card-pi:${item.cartId}:${item.productId}:${item.amountCents}:${customer?.id ?? 'guest'}` },
     )
 
-    return NextResponse.json({ clientSecret: paymentIntent.client_secret })
+    return NextResponse.json({
+      clientSecret: paymentIntent.client_secret,
+      amountCents:  item.amountCents,
+      title:        item.title,
+    })
   } catch (err) {
     console.error('[payment-intent]', err)
-    return NextResponse.json(
-      { error: 'Failed to create payment intent' },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: 'Failed to create payment intent' }, { status: 500 })
   }
 }

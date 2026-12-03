@@ -1,28 +1,18 @@
 import { notFound } from 'next/navigation'
-import { unstable_cache } from 'next/cache'
-import { PortableText } from '@portabletext/react'
-import {
-  sanityClient,
-  PRODUCT_BY_SLUG_QUERY,
-  ALL_PRODUCT_SLUGS_QUERY,
-  urlFor,
-} from '../../../lib/sanity'
+import { getProductBySlug, getAllProductSlugs } from '../../../lib/catalog'
 import AddToCart from '../../../components/AddToCart'
 import ProductImageGallery from '../../../components/ProductImageGallery'
 import Footer from '../../../components/Footer'
 import Reveal from '../../../components/art/Reveal'
 import { OriginalSeal, Brushstroke, CutoutLeaf } from '../../../components/art/Art'
-import { HIDDEN_STATUSES, type SanityProduct } from '../../../types'
+import { HIDDEN_STATUSES } from '../../../types'
 
-const getProduct = unstable_cache(
-  (slug: string) => sanityClient.fetch<SanityProduct>(PRODUCT_BY_SLUG_QUERY, { slug }),
-  ['product-by-slug'],
-  { tags: ['products'], revalidate: 30 },
-)
+const getProduct = getProductBySlug
+export const revalidate = 30
 
 export async function generateStaticParams() {
-  const slugs = await sanityClient.fetch<{ slug: string }[]>(ALL_PRODUCT_SLUGS_QUERY)
-  return slugs.map((s) => ({ slug: s.slug }))
+  const slugs = await getAllProductSlugs().catch(() => [] as string[])
+  return slugs.map((slug) => ({ slug }))
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
@@ -45,8 +35,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const isHeld = HIDDEN_STATUSES.includes(product.status)
 
   const imageData = images.map((img, i) => ({
-    url: urlFor(img).width(1400).height(1400).url(),
-    alt: i === 0 ? product.title : `${product.title} — view ${i + 1}`,
+    url: img.url,
+    alt: img.alt || (i === 0 ? product.title : `${product.title} — view ${i + 1}`),
   }))
 
   return (
@@ -135,8 +125,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
               </div>
             ) : (
               <AddToCart
-                dropDate={product.dropDate}
-                productId={product.medusaProductId ?? product._id}
+                dropDate={product.dropDate ?? '2999-01-01T00:00:00.000Z'}
+                productId={product._id}
               />
             )}
           </div>
@@ -161,7 +151,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
             <div className="px-5 sm:px-8 py-6 border-b border-s-border">
               <p className="text-2xs font-semibold uppercase tracking-[0.25em] text-s-muted mb-4 flex items-center gap-2"><span className="w-6 h-px bg-s-red" />Wall text</p>
               <div className="prose prose-sm max-w-none text-s-fg [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-s-fg [&_p:first-child]:font-serif [&_p:first-child]:text-2xl [&_p:first-child]:leading-snug [&_em]:text-s-muted">
-                <PortableText value={product.description as Parameters<typeof PortableText>[0]['value']} />
+                {product.description.split(/\n\s*\n/).filter(Boolean).map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </div>
             </div>
           )}

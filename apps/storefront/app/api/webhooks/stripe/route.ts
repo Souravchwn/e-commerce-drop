@@ -10,7 +10,8 @@ import {
   transitionReservation,
   isUniqueViolation,
 } from '../../../../lib/db'
-import { setStatusByMedusaId } from '../../../../lib/sanity'
+import { getPieceInfo, setPieceStatus } from '../../../../lib/catalog'
+import { recordOrder } from '../../../../lib/orders'
 import { notifyAdmin } from '../../../../lib/notify'
 
 // Must be nodejs runtime — needs the raw body + Node crypto for signature checks
@@ -67,7 +68,7 @@ export async function POST(req: Request): Promise<Response> {
 //    product_reservations(product_id) WHERE status IN (reserved, admin_hold,
 //    completed) means exactly one payment can ever own a 1-of-1.
 // 2. If another payment already owns it → refund this one and alert the owner.
-// 3. Otherwise fulfil: hide in Medusa, create the Medusa order, mark Sanity sold.
+// 3. Otherwise fulfil: record the order and mark the piece sold.
 
 type ClaimResult = 'claimed' | 'conflict'
 
@@ -149,34 +150,35 @@ async function handlePaymentIntentSucceeded(pi: Stripe.PaymentIntent) {
     return
   }
 
-  // ── b. Medusa order (bookkeeping; idempotent — completed carts are skipped) ───
-  // Runs BEFORE drafting: Medusa rejects cart updates (buyer email/address) once
-  // the product is unpublished. The DB claim above already blocks other buyers.
-  if (pi.metadata.cart_id) {
-    const { createOrderFromStripePayment } = await import('../../../../lib/medusa-order')
-    await createOrderFromStripePayment(pi.metadata.cart_id, pi)
-  }
+  // ── b. Mark sold FIRST: hides the piece everywhere, idempotent, retry-safe ────
+  await setPieceStatus(productId, 'sold')
 
-  // ── c. Hide in Medusa (draft + zero inventory) ───────────────────────────────
-  if (productId.startsWith('prod_')) {
-    const { setProductStatus, zeroProductInventory } = await import('../../../../lib/medusa-admin')
-    const drafted = await setProductStatus(productId, 'draft')
-      .catch((err) => { console.error('[stripe-webhook] Medusa draft failed:', err); return false })
-    if (!drafted) {
-      // Claim is already recorded, so checkout is blocked; retry to fix visibility.
-      throw new Error(`Failed to hide sold product ${productId} in Medusa`)
-    }
-    await zeroProductInventory(productId)
-      .catch((err) => console.error('[stripe-webhook] inventory zero failed (non-fatal, product is drafted):', err))
-  }
+  // ── c. Order record (idempotent on the PaymentIntent id) ─────────────────────
+  const piece = await getPieceInfo(productId)
+  const order = await recordOrder(pi, {
+    id:    productId,
+    title: piece?.title ?? pi.description ?? 'Artwork',
+    slug:  piece?.slug ?? null,
+  })
 
-  // ── d. Sanity → sold ──────────────────────────────────────────────────────────
-  await setStatusByMedusaId(productId, 'sold')
-    .catch((err) => console.error('[stripe-webhook] Sanity status update failed:', err))
+  // ── d. Tell the owner (never throws) ─────────────────────────────────────────
+  await notifyAdmin(
+    `New sale · Order #${order.number} · ${order.product_title}`,
+    {
+      'Order':    `#${order.number}`,
+      'Piece':    order.product_title,
+      'Amount':   `${(order.amount_cents / 100).toFixed(2)} ${order.currency.toUpperCase()}`,
+      'Payment':  order.tier === 'wire' ? 'Bank wire' : 'Card',
+      'Buyer':    order.customer_email,
+      'Ship to':  order.shipping_address
+        ? [order.shipping_address.name, order.shipping_address.line1, order.shipping_address.city, order.shipping_address.postal_code, order.shipping_address.country].filter(Boolean).join(', ')
+        : null,
+    },
+    '<p>Mark it shipped in the admin area once it has left.</p>',
+  )
 
   // ── e. Bust Next.js data cache ─────────────────────────────────────────────────
   revalidateTag('products')
-  revalidateTag(`product-${productId}`)
 
   console.log(`[stripe-webhook] payment_intent.succeeded processed: pi=${pi.id} product=${productId}`)
 }

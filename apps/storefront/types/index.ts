@@ -1,64 +1,62 @@
-// ─── Sanity ───────────────────────────────────────────────────────────────────
+// ─── Catalogue (Postgres: products / drops / categories) ──────────────────────
+// Field names keep the storefront's original shape (_id, slug.current) so the
+// components didn't have to change when the catalogue moved off the CMS.
 
-export interface SanityImageAsset {
-  _type: 'image'
-  asset: { _ref: string; _type: 'reference' }
-  hotspot?: { x: number; y: number }
-  alt?: string
+export interface ImageRef {
+  url:  string
+  alt?: string | null
 }
 
-export interface SanityDimensions {
+export interface Dimensions {
   lengthCm: number
   widthCm:  number
   heightCm: number
 }
 
+/** What shoppers see. live/upcoming follow the drop's opening time. */
 export type ProductStatus = 'upcoming' | 'live' | 'reserved' | 'admin_hold' | 'sold'
 
 /** Statuses that must never be shown or sold on the storefront (wire holds — Boundary 2). */
 export const HIDDEN_STATUSES: ProductStatus[] = ['reserved', 'admin_hold']
 
-export interface SanityProduct {
+export interface Product {
   _id:              string
   title:            string
   slug:             { current: string }
   price:            number          // whole USD dollars
-  description?:     unknown[]       // Portable Text blocks
-  images:           SanityImageAsset[]
-  dropDate:         string          // ISO 8601 UTC datetime
-  medusaProductId?: string
+  description:      string          // paragraphs separated by blank lines
+  images:           ImageRef[]
+  dropDate:         string | null   // the drop's opening time (ISO 8601 UTC)
   status:           ProductStatus
-  weightGrams:      number
-  dimensions:       SanityDimensions
-  hsCode:           string
-  countryOfOrigin:  string
+  weightGrams:      number | null
+  dimensions:       Dimensions | null
+  hsCode:           string | null
+  countryOfOrigin:  string | null
 }
 
-export interface SanityProductListItem {
+export interface ProductListItem {
   _id:      string
   title:    string
   slug:     { current: string }
   price:    number
-  images:   SanityImageAsset[]
-  dropDate: string
+  images:   ImageRef[]
+  dropDate: string | null
   status:   ProductStatus
   /** First paragraph of the description, used as the wall-label caption */
   caption?: string | null
 }
 
-// ─── Drops ────────────────────────────────────────────────────────────────────
-
 /** A drop: 5–7 one-of-one pieces released together at `opensAt`. */
-export interface SanityDrop {
+export interface Drop {
   _id:      string
   number:   number
   title:    string
   slug:     { current: string }
   opensAt:  string          // ISO 8601 UTC
   summary?: string | null
-  cover?:   SanityImageAsset | null
-  /** Visible pieces only — wire-held pieces are excluded by the query */
-  pieces:   SanityProductListItem[]
+  coverUrl?: string | null
+  /** Visible pieces only — wire-held pieces are excluded */
+  pieces:   ProductListItem[]
 }
 
 // ─── Payment Tiers ────────────────────────────────────────────────────────────
@@ -68,14 +66,6 @@ export const WIRE_THRESHOLD_CENTS = 500_000 // $5,000.00
 
 export type CartTier = 'card' | 'wire'
 
-/**
- * Medusa v2 stores amounts in MAJOR units (4200 = $4,200.00). Stripe and the
- * tier threshold use cents. Convert at the boundary — only here.
- */
-export function medusaAmountToCents(amount: number | null | undefined): number {
-  return Math.round((amount ?? 0) * 100)
-}
-
 export function getCartTier(totalCents: number): CartTier {
   return totalCents >= WIRE_THRESHOLD_CENTS ? 'wire' : 'card'
 }
@@ -83,9 +73,8 @@ export function getCartTier(totalCents: number): CartTier {
 // ─── Wire Intent ──────────────────────────────────────────────────────────────
 
 export interface WireIntentRequest {
-  cartId:        string
   customerEmail: string
-  // amount and product are derived server-side from the Medusa cart
+  // amount and product are derived server-side from the cart cookie
 }
 
 export interface BankTransferInstructions {

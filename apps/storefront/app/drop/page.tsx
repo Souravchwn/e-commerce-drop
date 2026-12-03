@@ -88,7 +88,7 @@ export default async function DropPage() {
                   <div className="bg-s-bg p-5 sm:p-7">
                     <div className="relative aspect-[4/5] overflow-hidden bg-s-bg-sub">
                       <Image
-                        src={dropCover(next, 920, 1150)!}
+                        src={dropCover(next)!}
                         alt={`${dropLabel(next)} preview`}
                         fill
                         priority

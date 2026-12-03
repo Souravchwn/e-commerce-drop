@@ -22,12 +22,12 @@ All in `apps/storefront/components/`.
 ## `CartSummary.tsx`
 `'use client'` — payment tier router.
 
-**Props**: `{ cartId: string, customerEmail: string }`
+**Props**: `{ title: string, priceCents: number, customerEmail: string }`
 
 **Logic**:
-1. On mount: `getCart(cartId)` via Medusa SDK
-2. Computes `tier = getCartTier(cart.total)` (threshold from `types/index.ts`)
-3. For `'card'` tier: fetches `POST /api/payment-intent` with `{ cartId }` only (amount derived server-side) → gets `clientSecret`
+1. Receives the piece from `/cart` (server-rendered from the cookie + Postgres)
+2. Computes `tier = getCartTier(priceCents)` (threshold from `types/index.ts`)
+3. For `'card'` tier: fetches `POST /api/payment-intent` with no body (amount derived server-side) → gets `clientSecret`
 4. Renders **either** `<StripeCardPayment>` **or** `<WirePaymentModule>` — **never both**
 
 Never render both components simultaneously regardless of tier logic.

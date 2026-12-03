@@ -1,21 +1,16 @@
-import { unstable_cache } from 'next/cache'
-import { sanityClient, ALL_PRODUCTS_QUERY } from '../../lib/sanity'
-import type { SanityProductListItem } from '../../types'
+import { getAllProducts } from '../../lib/catalog'
+import type { ProductListItem } from '../../types'
 import { toGridProducts } from '../../lib/catalog-view'
 import ShopGrid from '../../components/ShopGrid'
 import Footer from '../../components/Footer'
 
 export const metadata = { title: 'View All' }
 
-const getProducts = unstable_cache(
-  () => sanityClient.fetch<SanityProductListItem[]>(ALL_PRODUCTS_QUERY),
-  ['all-products'],
-  { tags: ['products'], revalidate: 60 },
-)
+export const revalidate = 60
 
 /** Every work across all drops — on view, coming, and the sold archive. */
 export default async function CollectionPage() {
-  const raw = await getProducts().catch(() => [] as SanityProductListItem[])
+  const raw = await getAllProducts().catch(() => [] as ProductListItem[])
   return (
     <main>
       <ShopGrid

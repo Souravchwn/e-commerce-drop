@@ -3,7 +3,7 @@ import PageShell from '../../components/PageShell'
 
 export const metadata = { title: 'News' }
 
-// Static for now; move to a Sanity "post" type when there is regular news.
+// Static for now; move to a posts table when there is regular news.
 const NEWS = [
   {
     date:    '2026-11-28',

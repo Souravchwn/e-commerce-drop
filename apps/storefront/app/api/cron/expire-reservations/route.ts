@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { listExpiredReservations, transitionReservation } from '../../../../lib/db'
 import { hasBearer } from '../../../../lib/auth'
 import { notifyAdmin } from '../../../../lib/notify'
+import { getPieceInfo, setPieceStatus } from '../../../../lib/catalog'
+import { revalidateTag } from 'next/cache'
 
 export const runtime = 'nodejs'
 
@@ -38,11 +40,15 @@ export async function GET(req: Request): Promise<Response> {
         continue
       }
 
+      // Keep the piece hidden but flag it for review in the admin area.
+      await setPieceStatus(reservation.product_id, 'admin_hold')
+      const piece = await getPieceInfo(reservation.product_id)
+
       await notifyAdmin(
-        `[ACTION REQUIRED] Wire reservation expired — ${reservation.product_id}`,
+        `[ACTION REQUIRED] Wire reservation expired — ${piece?.title ?? reservation.product_id}`,
         {
           'Reservation ID': reservation.id,
-          'Product ID':     reservation.product_id,
+          'Piece':          piece?.title ?? reservation.product_id,
           'Buyer email':    reservation.customer_email ?? null,
           'Cart ID':        reservation.cart_id,
           'Stripe PI':      reservation.stripe_pi_id ?? null,
@@ -53,8 +59,8 @@ export async function GET(req: Request): Promise<Response> {
          <ol>
            <li>Check Stripe / your bank: has the wire cleared? Wires can take 3 business days.</li>
            <li>If it HAS arrived, do nothing — the Stripe webhook fulfils the order automatically.</li>
-           <li>If it has NOT arrived and you want the piece back on sale, use <em>Release</em> in the
-               Medusa Admin → Gallery page. Releasing cancels the buyer's bank instructions first.</li>
+           <li>If it has NOT arrived and you want the piece back on sale, open <em>Admin → Wire holds</em>
+               and press <em>Release</em>. Releasing cancels the buyer's bank instructions first.</li>
          </ol>`,
       )
 
@@ -65,6 +71,7 @@ export async function GET(req: Request): Promise<Response> {
     }
   }
 
+  if (results.some((r) => r.status === 'admin_hold')) revalidateTag('products')
   const failed = results.filter((r) => r.status === 'error').length
   console.log(`[expire-reservations] Processed ${results.length} expired reservation(s), ${failed} failed`)
   return NextResponse.json({ processed: results.length, failed, results }, { status: failed ? 500 : 200 })

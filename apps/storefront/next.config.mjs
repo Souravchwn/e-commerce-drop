@@ -2,11 +2,9 @@
 const nextConfig = {
   images: {
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cdn.sanity.io',
-        pathname: '/images/**',
-      },
+      // Demo catalogue (The Met Open Access, CC0) and owner uploads (Vercel Blob)
+      { protocol: 'https', hostname: 'images.metmuseum.org' },
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
     ],
   },
   // Old routes from before drops existed.

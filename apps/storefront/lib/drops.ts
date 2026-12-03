@@ -1,24 +1,19 @@
-import { unstable_cache } from 'next/cache'
-import { sanityClient, ALL_DROPS_QUERY, urlFor } from './sanity'
-import type { SanityDrop, SanityProductListItem } from '../types'
+import { getDropsWithPieces } from './catalog'
+import type { Drop, ProductListItem } from '../types'
 
 /** Cached drop list; revalidated with the `products` tag like the rest of the catalogue. */
-export const getDrops = unstable_cache(
-  () => sanityClient.fetch<SanityDrop[]>(ALL_DROPS_QUERY),
-  ['all-drops'],
-  { tags: ['products', 'drops'], revalidate: 60 },
-)
+export const getDrops = getDropsWithPieces
 
 export type DropState = {
   /** Most recent drop that has opened (may be sold out) */
-  current:  SanityDrop | null
+  current:  Drop | null
   /** True while the current drop still has a piece for sale */
   shopOpen: boolean
   /** Upcoming drops, soonest first */
-  upcoming: SanityDrop[]
+  upcoming: Drop[]
 }
 
-export function dropState(drops: SanityDrop[], now = Date.now()): DropState {
+export function dropState(drops: Drop[], now = Date.now()): DropState {
   const opened   = drops.filter((d) => new Date(d.opensAt).getTime() <= now)
   const upcoming = drops
     .filter((d) => new Date(d.opensAt).getTime() > now)
@@ -29,19 +24,18 @@ export function dropState(drops: SanityDrop[], now = Date.now()): DropState {
 }
 
 export async function getDropState(): Promise<DropState> {
-  const drops = await getDrops().catch(() => [] as SanityDrop[])
+  const drops = await getDrops().catch(() => [] as Drop[])
   return dropState(drops)
 }
 
-export function dropLabel(d: Pick<SanityDrop, 'number'>) {
+export function dropLabel(d: Pick<Drop, 'number'>) {
   return `Drop ${String(d.number).padStart(2, '0')}`
 }
 
-export function dropCover(d: SanityDrop, w = 1400, h = 1000): string | null {
-  const img = d.cover?.asset ? d.cover : d.pieces[0]?.images?.[0]
-  return img ? urlFor(img).width(w).height(h).url() : null
+export function dropCover(d: Drop): string | null {
+  return d.coverUrl || d.pieces[0]?.images?.[0]?.url || null
 }
 
-export function pieceImage(p: SanityProductListItem, w = 1000, h = 1250): string | null {
-  return p.images?.[0] ? urlFor(p.images[0]).width(w).height(h).url() : null
+export function pieceImage(p: ProductListItem): string | null {
+  return p.images?.[0]?.url ?? null
 }

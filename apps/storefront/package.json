@@ -10,12 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@medusajs/js-sdk": "^2.7.0",
-    "@portabletext/react": "^3.2.0",
-    "@sanity/client": "^6.28.0",
-    "@sanity/image-url": "^1.1.0",
     "@stripe/react-stripe-js": "^3.3.0",
     "@stripe/stripe-js": "^5.7.0",
+    "@vercel/blob": "^2.9.0",
     "next": "^14.2.29",
     "pg": "^8.13.3",
     "react": "^18.3.1",

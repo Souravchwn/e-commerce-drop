@@ -13,7 +13,7 @@ export default async function AccountPage() {
   if (!customer) redirect('/account/login?next=/account')
 
   const [orders, alertsOn] = await Promise.all([
-    getCustomerOrders(),
+    getCustomerOrders(customer.id),
     isSubscribed(customer.email).catch(() => false),
   ])
   const name = [customer.first_name, customer.last_name].filter(Boolean).join(' ')
@@ -82,16 +82,17 @@ export default async function AccountPage() {
               {orders.map((o) => (
                 <li key={o.id} className="py-4 flex flex-wrap items-baseline justify-between gap-3">
                   <div>
-                    <p className="font-mono text-2xs text-s-muted">ORDER #{o.display_id}</p>
-                    <p className="font-serif text-xl text-s-fg">
-                      {o.items?.map((i) => i.product_title ?? i.title).join(', ') || 'Artwork'}
+                    <p className="font-mono text-2xs text-s-muted">
+                      ORDER #{o.number} · {o.status.toUpperCase()}
                     </p>
+                    <p className="font-serif text-xl text-s-fg">{o.product_title}</p>
+                    {o.tracking && <p className="text-2xs text-s-muted mt-1">Tracking: {o.tracking}</p>}
                   </div>
                   <p className="text-sm text-s-muted tabular-nums">
                     {new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     <span className="mx-2">·</span>
                     <span className="text-s-fg font-semibold">
-                      {o.total.toLocaleString('en-US', { style: 'currency', currency: o.currency_code.toUpperCase(), maximumFractionDigits: 0 })}
+                      {(o.amount_cents / 100).toLocaleString('en-US', { style: 'currency', currency: o.currency.toUpperCase(), maximumFractionDigits: 0 })}
                     </span>
                   </p>
                 </li>

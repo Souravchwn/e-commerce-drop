@@ -52,5 +52,5 @@ Never change the blob layout — it breaks decryption of existing backups.
 
 - Items are **1-of-1**: inventory qty is always 1, never more
 - `$5,000 threshold` (`WIRE_THRESHOLD_CENTS = 500_000`) is the **only** place to change the tier cutoff — do not hardcode it anywhere else
-- Medusa product `draft` = hidden; `published` = visible — no exceptions
+- `products.status` `reserved` / `admin_hold` = hidden from every storefront list — no exceptions; only `lib/holds.ts` (`releaseHold`) returns an `admin_hold` piece to sale
 - `revalidateTag` must be called at the end of every mutation that changes product state

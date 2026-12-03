@@ -2,8 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import {
-  AuthError, registerCustomer, loginCustomer, setSession, clearSession,
-  transferCartToCustomer, getCustomer,
+  AuthError, registerCustomer, loginCustomer, setSession, clearSession, getCustomer,
 } from '../../lib/customer'
 import { isEmail, subscribeToAlerts, unsubscribeFromAlerts } from '../../lib/alerts'
 
@@ -31,7 +30,7 @@ export async function signUpAction(_prev: AuthFormState, form: FormData): Promis
   try {
     token = await registerCustomer({ email, password, firstName, lastName })
   } catch (err) {
-    if (err instanceof AuthError && /exist/i.test(err.message)) {
+    if (err instanceof AuthError && err.code === 'exists') {
       return { error: 'An account with this email already exists. Log in instead.', email }
     }
     console.error('[auth] sign-up failed:', err)
@@ -39,7 +38,6 @@ export async function signUpAction(_prev: AuthFormState, form: FormData): Promis
   }
 
   setSession(token)
-  await transferCartToCustomer(token)
   if (alerts) await subscribeToAlerts(email, 'signup').catch((e) => console.error('[alerts]', e))
   redirect(safeNext(form.get('next')))
 }
@@ -53,18 +51,18 @@ export async function logInAction(_prev: AuthFormState, form: FormData): Promise
   try {
     token = await loginCustomer(email, password)
   } catch (err) {
+    if (err instanceof AuthError && err.code === 'throttled') return { error: err.message, email }
     // One message for unknown email and wrong password.
     if (!(err instanceof AuthError)) console.error('[auth] login failed:', err)
     return { error: 'That email and password don’t match an account.', email }
   }
 
   setSession(token)
-  await transferCartToCustomer(token)
   redirect(safeNext(form.get('next')))
 }
 
 export async function logOutAction() {
-  clearSession()
+  await clearSession()
   redirect('/')
 }
 

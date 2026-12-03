@@ -61,7 +61,9 @@ export async function GET(req: Request): Promise<Response> {
       ORDER  BY table_name
     `)
 
-    const tables = tablesResult.rows.map((r) => r.table_name)
+    // Sessions and login-attempt logs are disposable; everything else (catalogue, orders, accounts, holds) is kept.
+    const SKIP = new Set(['customer_sessions', 'auth_attempts'])
+    const tables = tablesResult.rows.map((r) => r.table_name).filter((t) => !SKIP.has(t))
 
     // ── 2. Dump all rows from each table ──────────────────────────────────────
     const dump: Record<string, unknown[]> = {}

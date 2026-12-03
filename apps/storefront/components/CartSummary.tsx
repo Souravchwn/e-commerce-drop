@@ -4,12 +4,13 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import StripeCardPayment from './StripeCardPayment'
 import WirePaymentModule from './WirePaymentModule'
-import { getCart } from '../lib/medusa'
 import { removeFromCartAction } from '../app/actions'
-import { getCartTier, medusaAmountToCents, WIRE_THRESHOLD_CENTS } from '../types'
+import { getCartTier, WIRE_THRESHOLD_CENTS } from '../types'
 
 interface CartSummaryProps {
-  cartId:        string
+  title:         string
+  /** Display only — the server re-derives the price from the catalogue */
+  priceCents:    number
   customerEmail: string
 }
 
@@ -19,106 +20,79 @@ function formatUSD(cents: number) {
   }).format(cents / 100)
 }
 
-export default function CartSummary({ cartId, customerEmail }: CartSummaryProps) {
+export default function CartSummary({ title, priceCents, customerEmail }: CartSummaryProps) {
   const router = useRouter()
-  const [cart,         setCart]         = useState<Awaited<ReturnType<typeof getCart>> | null>(null)
+  const totalCents = priceCents
+  const tier       = getCartTier(totalCents)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
-  const [loading,      setLoading]      = useState(true)
+  const [loading,      setLoading]      = useState(tier === 'card')
   const [error,        setError]        = useState<string | null>(null)
   const [email,        setEmail]        = useState(customerEmail)
   const [emailTouched, setEmailTouched] = useState(false)
 
   useEffect(() => {
+    if (tier !== 'card') return
     async function load() {
       try {
-        const data = await getCart(cartId)
-        setCart(data)
-        if (!data.items?.length) return
-
-        const totalCents = medusaAmountToCents(data.total)
-
-        if (getCartTier(totalCents) === 'card') {
-          // Amount and product are derived server-side from the cart
-          const res = await fetch('/api/payment-intent', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ cartId }),
-          })
-          if (!res.ok) {
-            const body = await res.json().catch(() => ({}))
-            throw new Error(body.error ?? `Payment intent failed (${res.status})`)
-          }
-          const { clientSecret: cs } = await res.json()
-          setClientSecret(cs)
+        // Amount and piece come from the server-side cart cookie, never from here
+        const res = await fetch('/api/payment-intent', { method: 'POST' })
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          throw new Error(body.error ?? `Payment intent failed (${res.status})`)
         }
+        const { clientSecret: cs } = await res.json()
+        setClientSecret(cs)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load cart')
+        setError(err instanceof Error ? err.message : 'Failed to prepare checkout')
       } finally {
         setLoading(false)
       }
     }
     load()
-  }, [cartId])
+  }, [tier])
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="flex flex-col items-center gap-3">
           <div className="w-5 h-5 border-2 border-s-border border-t-s-fg animate-spin" />
-          <p className="text-xs text-s-muted">Loading your cart…</p>
+          <p className="text-xs text-s-muted">Preparing checkout…</p>
         </div>
       </div>
     )
   }
 
-  if (error || !cart) {
+  if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 px-4">
-        <p className="text-sm text-s-red font-semibold" role="alert">{error ?? 'Cart not found.'}</p>
-        <a href="/" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to shop</a>
+      <div className="flex flex-col items-start gap-3 py-8">
+        <p className="text-sm text-s-red font-semibold" role="alert">{error}</p>
+        <a href="/drop" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to the drop</a>
       </div>
     )
   }
-
-  if (!cart.items?.length) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 px-4">
-        <p className="text-sm text-s-fg font-semibold">Your cart is empty.</p>
-        <a href="/" className="text-xs text-s-muted hover:text-s-fg transition-colors">← Back to shop</a>
-      </div>
-    )
-  }
-
-  const totalCents = medusaAmountToCents(cart.total)
-  const tier       = getCartTier(totalCents)
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const emailError = emailTouched && !emailValid
 
   return (
     <div>
-      {/* ── Line items ────────────────────────────────────── */}
+      {/* ── Line item ─────────────────────────────────────── */}
       <div className="border-b border-s-border">
-        {cart.items?.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-start justify-between gap-4 px-4 py-4 border-b border-s-border last:border-b-0"
-          >
-            <span className="text-sm text-s-fg leading-snug flex-1">{item.title}</span>
-            <span className="text-sm font-semibold tabular-nums text-s-fg whitespace-nowrap shrink-0">
-              {formatUSD(medusaAmountToCents(item.unit_price))}
-            </span>
-            <form action={removeFromCartAction.bind(null, item.id)}>
-              <button
-                type="submit"
-                className="text-2xs uppercase tracking-widest text-s-muted hover:text-s-red transition-colors"
-                aria-label={`Remove ${item.title} from cart`}
-              >
-                Remove
-              </button>
-            </form>
-          </div>
-        ))}
+        <div className="flex items-start justify-between gap-4 px-4 py-4">
+          <span className="font-serif text-2xl text-s-fg leading-snug flex-1">{title}</span>
+          <span className="text-sm font-semibold tabular-nums text-s-fg whitespace-nowrap shrink-0">
+            {formatUSD(totalCents)}
+          </span>
+          <form action={removeFromCartAction}>
+            <button
+              type="submit"
+              className="text-2xs uppercase tracking-widest text-s-muted hover:text-s-red transition-colors"
+              aria-label={`Remove ${title} from cart`}
+            >
+              Remove
+            </button>
+          </form>
+        </div>
       </div>
 
       {/* ── Total ─────────────────────────────────────────── */}
@@ -167,7 +141,6 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
         {tier === 'wire' ? (
           emailValid ? (
             <WirePaymentModule
-              cartId={cartId}
               amountCents={totalCents}
               customerEmail={email.trim()}
             />
@@ -185,11 +158,10 @@ export default function CartSummary({ cartId, customerEmail }: CartSummaryProps)
           )
         ) : clientSecret && emailValid ? (
           <StripeCardPayment
-            cartId={cartId}
             amountCents={totalCents}
             clientSecret={clientSecret}
             customerEmail={email.trim()}
-            onSuccess={() => router.push(`/order/confirmation?cart_id=${cartId}`)}
+            onSuccess={() => router.push('/order/confirmation')}
           />
         ) : clientSecret ? (
           <div className="flex flex-col gap-3">
