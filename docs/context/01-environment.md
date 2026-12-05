@@ -4,7 +4,8 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 
 | Variable | Used by | Purpose | Exposure |
 |----------|---------|---------|---------|
-| `DATABASE_URL` | `lib/db.ts`, backup cron | Postgres connection string. Local: `postgresql://gallery:gallery@localhost:55432/gallery` | Server only |
+| `DATABASE_URL` (or `POSTGRES_URL`) | `lib/db.ts`, `lib/db-url.ts`, backup cron | Postgres connection string. Local: `postgresql://gallery:gallery@localhost:55432/gallery`. Production: Neon pooled string (Vercel's Neon integration sets it). `sslmode` and `channel_binding` are stripped in code; Neon certificates are always verified | Server only |
+| `DATABASE_URL_UNPOOLED` | `scripts/migrate.mjs` | Neon direct connection used for migrations | Server only |
 | `DATABASE_SSL` / `DATABASE_SSL_REJECT_UNAUTHORIZED` | `lib/db.ts` | TLS control; auto-off for localhost | Server only |
 | `STRIPE_SECRET_KEY` | server routes | Stripe Node SDK | **Never expose to browser** |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | browser | Stripe.js | Public |
@@ -24,3 +25,9 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 - Shared-secret checks go through `lib/auth.ts` (constant-time, fail closed when unset or < 16 chars).
 - Owner sign-in: `lib/admin.ts` (HMAC-signed httpOnly cookie scoped to `/admin`, 12 h, throttled to 5 failures / 15 min / IP). Every admin page and server action calls `requireAdmin()`.
 - Customer sign-in: `lib/customer.ts` (scrypt hashes; only the SHA-256 of the session token is stored).
+
+## Production database: Neon
+1. Vercel → Storage → Create Database → Neon, connect it to the project (adds the variables above).
+2. Run the migrations once from your machine, with the Neon strings in `apps/storefront/.env.production`:
+   `pnpm --filter storefront db:migrate -- --env .env.production`. It applies `supabase/migrations/*.sql` in order and records each in `schema_migrations`. Add `--baseline` for a database that was set up by hand.
+3. Migrations 001 and 002 create Supabase-only policies only when those roles exist, so they run cleanly on Neon. The app connects as the table owner, which RLS does not restrict.

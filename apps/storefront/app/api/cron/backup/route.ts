@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createCipheriv, randomBytes } from 'node:crypto'
 import { Client } from 'pg'
 import { hasBearer } from '../../../../lib/auth'
+import { databaseUrl, sslFor } from '../../../../lib/db-url'
 
 export const runtime = 'nodejs'
 // Allow up to 5 minutes — a full pg dump can take time on free tier
@@ -28,13 +29,13 @@ export async function GET(req: Request): Promise<Response> {
     return new Response('Unauthorized', { status: 401 })
   }
 
-  const databaseUrl = process.env.DATABASE_URL
+  const dbUrl = databaseUrl()
   const encryptionKey = process.env.BACKUP_ENCRYPTION_KEY
   const destinationWebhook = process.env.BACKUP_DESTINATION_WEBHOOK
 
-  if (!databaseUrl || !encryptionKey || !destinationWebhook) {
+  if (!dbUrl || !encryptionKey || !destinationWebhook) {
     return NextResponse.json(
-      { error: 'Missing BACKUP env vars (DATABASE_URL, BACKUP_ENCRYPTION_KEY, BACKUP_DESTINATION_WEBHOOK)' },
+      { error: 'Missing BACKUP env vars (DATABASE_URL or POSTGRES_URL, BACKUP_ENCRYPTION_KEY, BACKUP_DESTINATION_WEBHOOK)' },
       { status: 500 },
     )
   }
@@ -46,8 +47,7 @@ export async function GET(req: Request): Promise<Response> {
     )
   }
 
-  const isLocal = /localhost|127\.0\.0\.1/.test(databaseUrl)
-  const client  = new Client({ connectionString: databaseUrl, ssl: isLocal ? false : { rejectUnauthorized: false } })
+  const client  = new Client({ connectionString: dbUrl, ssl: sslFor(dbUrl) })
 
   try {
     await client.connect()

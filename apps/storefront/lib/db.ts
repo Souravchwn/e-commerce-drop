@@ -1,8 +1,9 @@
 import { Pool, type PoolClient } from 'pg'
 import type { ProductReservation, ReservationStatus } from '../types'
+import { databaseUrl, sslFor } from './db-url'
 
 // Server-only Postgres access (plain `pg`, works against local Docker Postgres
-// and hosted Supabase Postgres alike — set DATABASE_URL).
+// and Neon alike. Set DATABASE_URL, or let Vercel's Neon integration set it).
 // Never import from client components.
 
 const ACTIVE_STATUSES: ReservationStatus[] = ['reserved', 'admin_hold', 'completed']
@@ -11,15 +12,9 @@ declare global {
   var __galleryPool: Pool | undefined
 }
 
-function sslFor(url: string) {
-  if (process.env.DATABASE_SSL === 'false') return false
-  if (/localhost|127\.0\.0\.1|\[::1\]/.test(url)) return false
-  return { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === 'true' }
-}
-
 export function getPool(): Pool {
   if (globalThis.__galleryPool) return globalThis.__galleryPool
-  const url = process.env.DATABASE_URL
+  const url = databaseUrl()
   if (!url) throw new Error('DATABASE_URL is not set')
   const pool = new Pool({ connectionString: url, ssl: sslFor(url), max: 5, connectionTimeoutMillis: 10_000 })
   globalThis.__galleryPool = pool // survive Next dev hot reloads
