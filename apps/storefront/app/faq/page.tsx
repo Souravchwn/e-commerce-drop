@@ -1,4 +1,4 @@
-import Footer from '../../components/Footer'
+import PageShell from '../../components/PageShell'
 
 export const metadata = { title: 'FAQ' }
 
@@ -17,7 +17,7 @@ const FAQS = [
   },
   {
     q: 'How does the wire transfer process work?',
-    a: 'Click "Request Bank Wire Details" on the checkout page. We will generate a unique reference code and a dedicated bank account number for your transfer. Your piece is held for 48 hours while the wire clears (typically 2–3 business days).',
+    a: 'Choose bank wire at checkout. We will generate a unique reference code and a dedicated bank account number for your transfer. Your piece is held for 48 hours while the wire clears (typically 2–3 business days).',
   },
   {
     q: 'What if I want to return a piece?',
@@ -33,30 +33,26 @@ const FAQS = [
   },
   {
     q: 'When do drops happen?',
-    a: 'Roughly every 2–4 weeks. Subscribe to our mailing list for early access and drop previews.',
+    a: 'Roughly every 2–4 weeks, five to seven pieces at a time. Previews go up on the Drop page before it opens, and drop alerts email you ahead of time.',
   },
 ]
 
 export default function FaqPage() {
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">FAQ</h1>
-      </div>
-
-      <div className="max-w-2xl divide-y divide-s-border">
+    <PageShell
+      title={<>Questions, <span className="italic">answered</span>.</>}
+    >
+      <div className="border-t border-s-border">
         {FAQS.map(({ q, a }) => (
-          <details key={q} className="group px-4 py-5">
-            <summary className="flex items-start justify-between gap-4 cursor-pointer list-none select-none">
-              <span className="text-sm font-semibold text-s-fg group-open:text-s-red transition-colors">{q}</span>
-              <span className="flex-shrink-0 text-xl leading-none text-s-muted transition-transform duration-200 group-open:rotate-45 mt-0.5">+</span>
+          <details key={q} className="group border-b border-s-border">
+            <summary className="flex items-center justify-between gap-6 py-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <span className="font-serif text-2xl sm:text-3xl text-s-fg group-open:italic">{q}</span>
+              <span className="text-s-fg text-2xl leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
-            <p className="mt-3 text-xs text-s-muted leading-relaxed pr-8">{a}</p>
+            <p className="pb-6 -mt-2 text-sm text-s-muted leading-relaxed max-w-xl">{a}</p>
           </details>
         ))}
       </div>
-
-      <Footer />
-    </main>
+    </PageShell>
   )
 }

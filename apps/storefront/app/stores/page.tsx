@@ -15,7 +15,7 @@ export default function StoresPage() {
           Online only,<br />for now.
         </h2>
         <p className="text-sm text-s-muted leading-relaxed mb-8">
-          Galeriaxolo currently operates exclusively online. Private viewings are
+          Galeria Xolo currently operates exclusively online. Private viewings are
           available by appointment for pieces valued over $10,000. Contact us to arrange.
         </p>
 
@@ -28,7 +28,7 @@ export default function StoresPage() {
           </p>
           <a
             href="mailto:hello@galeriaxolo.com"
-            className="inline-block text-xs font-bold uppercase tracking-widest text-s-fg hover:text-s-red transition-colors"
+            className="inline-block text-xs font-bold uppercase tracking-widest text-s-fg hover:opacity-70 transition-colors"
           >
             Request a viewing →
           </a>

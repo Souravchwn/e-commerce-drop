@@ -52,13 +52,16 @@ CREATE TRIGGER reservations_updated_at
 -- Row-level security: only service_role key can write; anon key can read status
 ALTER TABLE product_reservations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "service_role_all" ON product_reservations
-  FOR ALL
-  TO service_role
-  USING (true)
-  WITH CHECK (true);
-
-CREATE POLICY "anon_read_status" ON product_reservations
-  FOR SELECT
-  TO anon
-  USING (true);
+-- The Supabase roles only exist on Supabase. On plain Postgres (Docker, Neon) the app connects as the
+-- table owner, which is not subject to row-level security, so these policies are skipped there.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    CREATE POLICY "service_role_all" ON product_reservations
+      FOR ALL TO service_role USING (true) WITH CHECK (true);
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE POLICY "anon_read_status" ON product_reservations
+      FOR SELECT TO anon USING (true);
+  END IF;
+END $$;

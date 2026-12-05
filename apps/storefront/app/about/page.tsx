@@ -1,60 +1,85 @@
-import Footer from '../../components/Footer'
+import Image from 'next/image'
+import PageShell from '../../components/PageShell'
+import TextLink from '../../components/ui/TextLink'
+import { getAllProducts } from '../../lib/catalog'
+import { visibleLots } from '../../lib/catalog-view'
+import { siteSettings } from '../../lib/settings'
 
 export const metadata = { title: 'About' }
+export const revalidate = 300
 
-export default function AboutPage() {
+const FACTS = [
+  ['Per drop',  '5 to 7 pieces'],
+  ['Editions',  'One of one'],
+  ['Shipping',  'Crated, worldwide'],
+  ['Payment',   'Card, or wire from $5k'],
+  ['Every work', 'Certificate of authenticity'],
+  ['Returns',   'If not as described'],
+]
+
+export default async function AboutPage() {
+  const cfg = await siteSettings()
+  const picture = cfg['about.image'] || null
+  const lots = picture ? [] : visibleLots(await getAllProducts().catch(() => []), { byLot: false })
+  const piece = lots.find((p) => p.images?.[0]?.url) ?? null
+
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">About</h1>
-      </div>
-
-      <div className="max-w-2xl px-4 py-12 sm:py-16">
-        <p className="text-2xs uppercase tracking-widest text-s-muted mb-6 font-semibold">Galeriaxolo</p>
-
-        <h2 className="text-3xl sm:text-4xl font-black uppercase leading-tight text-s-fg mb-8">
-          Every piece,<br />one of one.
-        </h2>
-
-        <div className="space-y-5 text-sm text-s-muted leading-relaxed">
-          <p>
-            Galeriaxolo is a curated gallery of rare sculptures and antiques sourced from
-            private collections and estate sales across Europe, Asia, and the Americas.
-            Each piece is authenticated, documented, and released in strictly limited drops.
+    <PageShell
+      title={<>Every piece, <span className="italic">one</span> of one.</>}
+      width="wide"
+    >
+      <div className="grid lg:grid-cols-[1.3fr,1fr] gap-14 items-start">
+        <div className="max-w-2xl space-y-6">
+          <p className="font-serif text-3xl sm:text-4xl leading-snug text-s-fg">
+            Galeria Xolo is a small gallery for rare sculpture and antiquities, released the way
+            a label releases a collection: in drops.
           </p>
-          <p>
-            We work directly with expert appraisers and independent authenticators to
-            verify provenance and condition before any piece goes live. A certificate of
-            authenticity is included with every purchase.
-          </p>
-          <p>
-            Drops happen every 2–4 weeks. Each piece is available exactly once — no
-            reproductions, no restocks, no exceptions.
-          </p>
-          <p>
-            International shipping is handled through our white-glove logistics partners,
-            with full insurance and real-time tracking on every order.
-          </p>
+          <div className="space-y-5 text-md text-s-muted leading-relaxed">
+            <p>
+              Each drop is five to seven works, chosen from private collections and estates across
+              Europe, Asia and the Americas. They are previewed ahead of time, open at a set hour, and
+              are gone once bought. No editions, no restocks.
+            </p>
+            <p>
+              Before anything goes on view it is checked by independent specialists for provenance
+              and condition, and it ships with a certificate of authenticity.
+            </p>
+            <p>
+              Works are crated, insured and delivered by fine-art shippers to almost anywhere in the world.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-3 pt-4">
+            <TextLink href="/drops">See the drops</TextLink>
+            <TextLink href="/contact">Consign a piece</TextLink>
+          </div>
         </div>
 
-        <div className="mt-10 pt-8 border-t border-s-border grid grid-cols-2 sm:grid-cols-3 gap-6">
-          {[
-            { label: 'Founded',    value: '2024'              },
-            { label: 'Pieces sold', value: '1-of-1 only'      },
-            { label: 'Shipping',   value: 'Worldwide'         },
-            { label: 'Payment',    value: 'Card + Wire'       },
-            { label: 'Auth',       value: 'Every piece'       },
-            { label: 'Returns',    value: 'On condition only' },
-          ].map(({ label, value }) => (
-            <div key={label}>
-              <p className="text-2xs uppercase tracking-widest text-s-muted mb-1">{label}</p>
-              <p className="text-sm font-semibold text-s-fg">{value}</p>
-            </div>
-          ))}
-        </div>
+        {picture && (
+          <div className="relative aspect-[4/5] bg-s-bg-sub overflow-hidden">
+            <Image src={picture} alt="" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
+          </div>
+        )}
+        {piece && (
+          <div className="relative aspect-[4/5] bg-s-bg-sub overflow-hidden">
+            <Image
+              src={piece.images[0].url}
+              alt={piece.title}
+              fill
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className="object-contain object-bottom p-10"
+            />
+          </div>
+        )}
       </div>
 
-      <Footer />
-    </main>
+      <dl className="mt-20 grid grid-cols-2 sm:grid-cols-3 border-t border-l border-s-border">
+        {FACTS.map(([label, value]) => (
+          <div key={label} className="border-r border-b border-s-border p-5 sm:p-7">
+            <dt className="text-2xs uppercase tracking-[0.2em] text-s-muted mb-2">{label}</dt>
+            <dd className="font-serif text-2xl sm:text-3xl text-s-fg">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </PageShell>
   )
 }

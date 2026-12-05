@@ -13,7 +13,7 @@ const WIRE_THRESHOLD_CENTS = 500_000  // $5,000.00
 // Tier router
 function getCartTier(totalCents: number): 'card' | 'wire'
 
-// Product status — matches Sanity schema status field
+// Shopper-facing status — `catalog_products.shop_status`
 type ProductStatus = 'upcoming' | 'live' | 'reserved' | 'admin_hold' | 'sold'
 
 // Payment tier
@@ -25,31 +25,36 @@ type ReservationStatus = 'reserved' | 'admin_hold' | 'released' | 'completed'
 
 ---
 
-## Sanity Types
+## Catalogue Types
 
 ```typescript
-type SanityProduct = {
-  _id: string
-  title: string
-  slug: { current: string }
-  price: number
-  description: any[]          // Portable Text blocks
-  images: SanityImageAsset[]
-  dropDate: string
-  medusaProductId: string
-  weightGrams: number
-  dimensions: { lengthCm: number; widthCm: number; heightCm: number }
-  hsCode: string
-  countryOfOrigin: string
-  status: ProductStatus
+type ImageRef = { url: string; alt: string }
+
+// How a drop sells. Only 'fixed_price' is live; 'auction' is reserved for phase 2.
+type SaleFormat = 'fixed_price' | 'auction'
+
+// Catalogue detail (all optional) and the sale a lot belongs to
+type LotDetails = { lotNumber?; maker?; makerDates?; period?; medium?; estimateLow?; estimateHigh?; categorySlug?; categoryTitle? }
+type LotSale    = { dropSlug?; dropTitle?; dropNumber?; format?: SaleFormat }
+
+type ProductListItem = LotDetails & LotSale & {
+  _id: string; title: string; slug: { current: string }; price: number
+  images: ImageRef[]; dropDate: string | null; status: ProductStatus; caption: string | null
 }
 
-type SanityProductListItem = // lightweight — title, slug, price, images, dropDate, status
+type Product = ProductListItem & {
+  description: string            // paragraphs split by blank lines
+  weightGrams: number | null
+  dimensions: { lengthCm: number; widthCm: number; heightCm: number } | null
+  hsCode: string | null
+  countryOfOrigin: string | null
+  provenance?: string | null; conditionReport?: string | null
+}
 
-type SanityImageAsset = {
-  _key: string
-  asset: { _ref: string }
-  alt: string
+type Drop = {
+  _id: string; number: number; title: string; slug: { current: string }
+  opensAt: string; summary: string | null; coverUrl: string | null; heroUrl?: string | null
+  format: SaleFormat; pieces: ProductListItem[]
 }
 ```
 
@@ -60,10 +65,7 @@ type SanityImageAsset = {
 ```typescript
 // POST /api/wire-intent
 type WireIntentRequest = {
-  cartId: string
-  productId: string
-  amountCents: number
-  customerEmail: string
+  customerEmail: string   // everything else comes from the cart cookie + Postgres
 }
 
 type WireIntentResponse = {

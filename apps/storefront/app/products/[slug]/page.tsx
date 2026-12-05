@@ -1,193 +1,195 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { unstable_cache } from 'next/cache'
-import { PortableText } from '@portabletext/react'
-import {
-  sanityClient,
-  PRODUCT_BY_SLUG_QUERY,
-  ALL_PRODUCT_SLUGS_QUERY,
-  urlFor,
-} from '../../../lib/sanity'
-import AddToCart from '../../../components/AddToCart'
+import { getProductBySlug, getAllProductSlugs } from '../../../lib/catalog'
+import { getDrops, dropDateLong } from '../../../lib/drops'
+import { visibleLots } from '../../../lib/catalog-view'
+import { describePrice } from '../../../lib/pricing'
+import PurchasePanel from '../../../components/sale/PurchasePanel'
+import LotCard from '../../../components/sale/LotCard'
 import ProductImageGallery from '../../../components/ProductImageGallery'
+import Rail, { RailItem } from '../../../components/ui/Rail'
+import { SectionTitle } from '../../../components/ui/PageHeading'
 import Footer from '../../../components/Footer'
-import type { SanityProduct } from '../../../types'
+import { HIDDEN_STATUSES, type Drop } from '../../../types'
 
-const getProduct = unstable_cache(
-  (slug: string) => sanityClient.fetch<SanityProduct>(PRODUCT_BY_SLUG_QUERY, { slug }),
-  ['product-by-slug'],
-  { tags: ['products'], revalidate: 30 },
-)
+const getProduct = getProductBySlug
+export const revalidate = 30
 
 export async function generateStaticParams() {
-  const slugs = await sanityClient.fetch<{ slug: string }[]>(ALL_PRODUCT_SLUGS_QUERY)
-  return slugs.map((s) => ({ slug: s.slug }))
+  const slugs = await getAllProductSlugs().catch(() => [] as string[])
+  return slugs.map((slug) => ({ slug }))
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   const product = await getProduct(params.slug)
   if (!product) return {}
   return {
-    title:       product.title,
-    description: `${product.title} — $${product.price.toLocaleString('en-US')}`,
+    title:       product.maker ? `${product.title}, ${product.maker}` : product.title,
+    description: `${product.title}, $${product.price.toLocaleString('en-US')}`,
   }
 }
+
+const cmToIn = (cm: number) => (cm / 2.54).toFixed(1).replace(/\.0$/, '')
 
 export default async function ProductPage({ params }: { params: { slug: string } }) {
   const product = await getProduct(params.slug)
   if (!product) notFound()
 
+  const format = product.format ?? 'fixed_price'
   const images = product.images ?? []
   const isSold = product.status === 'sold'
-  const isLive = ['live', 'reserved', 'admin_hold'].includes(product.status)
+  const isLive = product.status === 'live'
+  // Wire-held pieces: never purchasable, never advertised as available (Boundary 2)
+  const isHeld = HIDDEN_STATUSES.includes(product.status)
+  const price = describePrice(product, format)
 
   const imageData = images.map((img, i) => ({
-    url: urlFor(img).width(1400).height(1400).url(),
-    alt: i === 0 ? product.title : `${product.title} — view ${i + 1}`,
+    url: img.url,
+    alt: img.alt || (i === 0 ? product.title : `${product.title}, view ${i + 1}`),
   }))
+
+  // More from the same drop (visible pieces only)
+  const drops = await getDrops().catch(() => [] as Drop[])
+  const drop = drops.find((d) => d.slug.current === product.dropSlug) ?? null
+  const more = drop ? visibleLots(drop.pieces).filter((p) => p._id !== product._id) : []
+
+  const paragraphs = product.description.split(/\n\s*\n/).filter(Boolean)
+  const d = product.dimensions
+  const spec = [
+    product.period,
+    product.medium,
+    d ? `${cmToIn(d.heightCm)} x ${cmToIn(d.widthCm)} x ${cmToIn(d.lengthCm)} in (${d.heightCm} x ${d.widthCm} x ${d.lengthCm} cm)` : null,
+    product.weightGrams ? `${(product.weightGrams / 1000).toFixed(2)} kg` : null,
+  ].filter(Boolean) as string[]
 
   return (
     <main>
-      {/* ── Breadcrumb ──────────────────────────────────────── */}
-      <nav className="border-b border-s-border px-4 h-9 flex items-center gap-2 text-2xs text-s-muted">
-        <a href="/" className="hover:text-s-fg transition-colors uppercase tracking-wide font-medium">Shop</a>
-        <span className="text-s-border">›</span>
-        <span className="text-s-fg truncate">{product.title}</span>
+      <nav className="border-b border-s-border px-5 sm:px-10 h-11 flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-s-muted" aria-label="Breadcrumb">
+        <Link href="/drops" className="hover:text-s-fg">Drops</Link>
+        {drop && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link href={`/drops/${drop.slug.current}`} className="hover:text-s-fg truncate">{drop.title}</Link>
+          </>
+        )}
       </nav>
 
-      {/* ── Two-column ──────────────────────────────────────── */}
-      <div className="lg:flex lg:items-start">
-
-        {/* Left: sticky image gallery ~58% */}
-        <div className="lg:w-[58%] border-b lg:border-b-0 lg:border-r border-s-border lg:sticky lg:top-11">
+      <div className="max-w-[1500px] mx-auto px-5 sm:px-10 py-8 sm:py-12 grid lg:grid-cols-[1.15fr,1fr] gap-10 lg:gap-16 items-start">
+        <div className="lg:sticky lg:top-[68px]">
           <ProductImageGallery images={imageData} isSold={isSold} />
         </div>
 
-        {/* Right: product info ~42% */}
-        <div className="lg:w-[42%] flex flex-col">
+        <div>
+          <p className="font-serif text-4xl tabular-nums text-s-fg leading-none">
+            {product.lotNumber ?? '1'}
+          </p>
+          {drop && (
+            <p className="mt-2 text-[11px] uppercase tracking-[0.1em] text-s-muted">
+              {drop.title}, {dropDateLong(drop.opensAt)}
+            </p>
+          )}
 
-          {/* ── Title block ─────────────────────────────────── */}
-          <div className="px-5 pt-6 pb-5 border-b border-s-border">
-            {/* Status */}
-            <div className="flex flex-wrap items-center gap-2 mb-4">
-              <span className="text-2xs uppercase tracking-widest text-s-muted">1 of 1 Original</span>
-              {isSold && (
-                <span className="text-2xs uppercase tracking-widest bg-black text-white dark:bg-white dark:text-black px-2 py-0.5 font-bold">Sold</span>
-              )}
-              {isLive && !isSold && (
-                <span className="flex items-center gap-1.5 text-2xs uppercase tracking-widest bg-s-red text-white px-2 py-0.5 font-bold">
-                  <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse-dot" />
-                  Available Now
-                </span>
+          {product.maker && (
+            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.1em] text-s-fg">
+              {product.maker}
+              {product.makerDates && <span className="font-normal text-s-muted"> {product.makerDates}</span>}
+            </p>
+          )}
+          <h1 className="mt-1 font-serif text-4xl sm:text-5xl leading-[1] tracking-[-0.01em] text-s-fg">{product.title}</h1>
+
+          {spec.length > 0 && (
+            <ul className="mt-5 space-y-0.5 text-sm text-s-muted">
+              {spec.map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          )}
+
+          <div className="mt-8 border-t border-s-border pt-6">
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="font-serif text-4xl tabular-nums text-s-fg">{isSold ? 'Sold' : price.primary}</span>
+              {!isSold && isLive && (
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-fg">Available now</span>
               )}
               {product.status === 'upcoming' && (
-                <span className="text-2xs uppercase tracking-widest border border-s-border text-s-muted px-2 py-0.5">Upcoming</span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-muted">Not yet open</span>
               )}
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-black uppercase leading-tight text-s-fg tracking-tight mb-3">
-              {product.title}
-            </h1>
-
-            <div className="flex items-baseline gap-3">
-              <span className="text-2xl font-black tabular-nums text-s-fg">
-                ${product.price.toLocaleString('en-US')}
-              </span>
-              {product.price >= 5000 && (
-                <span className="text-2xs text-s-muted uppercase tracking-wide">USD</span>
-              )}
-            </div>
+            {price.secondary && <p className="mt-1 text-sm text-s-muted tabular-nums">{price.secondary}</p>}
           </div>
 
-          {/* ── CTA ─────────────────────────────────────────── */}
-          <div className="px-5 py-5 border-b border-s-border">
+          <div className="mt-6">
             {isSold ? (
-              <div className="flex flex-col gap-2">
-                <div className="w-full border border-s-border py-4 text-center">
-                  <span className="text-xs font-bold uppercase tracking-widest text-s-muted">Sold Out</span>
-                </div>
-                <p className="text-xs text-s-muted text-center">This piece has found its home.</p>
-              </div>
+              <p className="border border-s-border py-4 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-s-muted">
+                This piece has found its home
+              </p>
+            ) : isHeld ? (
+              <p className="border border-s-border py-4 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-s-muted">
+                Currently unavailable
+              </p>
             ) : (
-              <AddToCart
-                dropDate={product.dropDate}
-                productId={product.medusaProductId ?? product._id}
-              />
+              <PurchasePanel format={format} productId={product._id} dropDate={product.dropDate} />
+            )}
+            {!isSold && !isHeld && format === 'fixed_price' && (
+              <p className="mt-3 text-xs text-s-muted">
+                {product.price >= 5000
+                  ? 'Wire transfer required for purchases of $5,000 and over.'
+                  : 'Card, Apple Pay and Google Pay accepted.'}
+              </p>
             )}
           </div>
 
-          {/* ── Payment note ────────────────────────────────── */}
-          {!isSold && (
-            <div className="px-5 py-3 bg-s-bg-sub border-b border-s-border flex items-center gap-2">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-s-muted flex-shrink-0">
-                <rect x="1" y="3" width="10" height="8" rx="0" stroke="currentColor" strokeWidth="1"/>
-                <path d="M4 3V2a2 2 0 014 0v1" stroke="currentColor" strokeWidth="1"/>
-              </svg>
-              <p className="text-2xs text-s-muted">
-                {product.price >= 5000
-                  ? 'Wire transfer required for purchases ≥ $5,000'
-                  : 'Card · Apple Pay · Google Pay accepted'}
-              </p>
+          {paragraphs.length > 0 && (
+            <div className="mt-10 border-t border-s-border pt-8 space-y-4">
+              {paragraphs.map((para, i) => (
+                <p key={i} className={i === 0 ? 'font-serif text-2xl leading-snug text-s-fg' : 'text-sm leading-relaxed text-s-muted'}>
+                  {para}
+                </p>
+              ))}
             </div>
           )}
 
-          {/* ── Description ─────────────────────────────────── */}
-          {product.description && (
-            <div className="px-5 py-5 border-b border-s-border">
-              <p className="text-2xs font-bold uppercase tracking-widest text-s-muted mb-3">About this piece</p>
-              <div className="prose prose-sm max-w-none text-s-fg [&_p]:text-sm [&_p]:leading-relaxed [&_p]:text-s-fg">
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <PortableText value={product.description as any[]} />
-              </div>
-            </div>
-          )}
-
-          {/* ── Provenance details ──────────────────────────── */}
-          <details className="group border-b border-s-border">
-            <summary className="flex items-center justify-between px-5 py-4 cursor-pointer list-none select-none hover:bg-s-bg-sub transition-colors">
-              <span className="text-2xs font-bold uppercase tracking-widest text-s-fg">Shipping & Provenance</span>
-              <span className="text-s-muted text-xl leading-none transition-transform duration-200 group-open:rotate-45 select-none">+</span>
-            </summary>
-            <div className="px-5 pb-5">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-4 border border-s-border p-4">
-                {product.weightGrams && (
-                  <Stat label="Weight" value={`${(product.weightGrams / 1000).toFixed(2)} kg`} />
-                )}
-                {product.dimensions && (
-                  <Stat
-                    label="Dimensions"
-                    value={`${product.dimensions.lengthCm} × ${product.dimensions.widthCm} × ${product.dimensions.heightCm} cm`}
-                  />
-                )}
-                {product.hsCode && <Stat label="HS Code" value={product.hsCode} />}
-                {product.countryOfOrigin && <Stat label="Origin" value={product.countryOfOrigin} />}
-              </div>
-            </div>
-          </details>
-
-          {/* ── Authenticity note ───────────────────────────── */}
-          <div className="px-5 py-5 flex items-start gap-3">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-s-red flex-shrink-0 mt-0.5">
-              <path d="M8 1l1.8 3.6L14 5.5l-3 2.9.7 4.1L8 10.5l-3.7 2 .7-4.1L2 5.5l4.2-.9L8 1z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
-            </svg>
-            <div>
-              <p className="text-2xs font-bold text-s-fg mb-1 uppercase tracking-wide">Certificate of Authenticity</p>
-              <p className="text-2xs text-s-muted leading-relaxed">
-                Included with every piece. International white-glove shipping on request.
-              </p>
-            </div>
+          <div className="mt-8 border-t border-s-border">
+            {product.conditionReport && (
+              <Accordion title="Condition report">{product.conditionReport}</Accordion>
+            )}
+            {product.provenance && <Accordion title="Provenance">{product.provenance}</Accordion>}
+            <Accordion title="Shipping and authenticity">
+              <>
+                {product.countryOfOrigin && <>Ships from origin country code {product.countryOfOrigin}. </>}
+                {product.hsCode && <>HS code {product.hsCode}. </>}
+                A certificate of authenticity is included with every piece. Custom crating and international white-glove shipping on request.
+              </>
+            </Accordion>
           </div>
         </div>
       </div>
+
+      {more.length > 0 && (
+        <section className="py-16 sm:py-24 border-t border-s-border">
+          <div className="px-5 mb-10">
+            <SectionTitle lead="More from this drop" />
+          </div>
+          <Rail label="More from this drop">
+            {more.map((p) => (
+              <RailItem key={p._id}>
+                <LotCard item={p} number={p.lotNumber ?? undefined} />
+              </RailItem>
+            ))}
+          </Rail>
+        </section>
+      )}
       <Footer />
     </main>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Accordion({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <p className="text-2xs uppercase tracking-widest text-s-muted mb-1">{label}</p>
-      <p className="text-xs font-semibold text-s-fg">{value}</p>
-    </div>
+    <details className="group border-b border-s-border">
+      <summary className="flex items-center justify-between py-4 cursor-pointer list-none select-none">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-fg">{title}</span>
+        <span className="text-s-muted text-xl leading-none transition-transform duration-200 group-open:rotate-45">+</span>
+      </summary>
+      <p className="pb-5 text-sm leading-relaxed text-s-muted whitespace-pre-line">{children}</p>
+    </details>
   )
 }
