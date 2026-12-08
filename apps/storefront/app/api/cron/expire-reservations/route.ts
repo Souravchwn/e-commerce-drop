@@ -7,7 +7,7 @@ import { revalidateTag } from 'next/cache'
 
 export const runtime = 'nodejs'
 
-// Vercel Cron — runs every hour (see vercel.json).
+// Vercel Cron: runs daily on the Hobby plan, hourly if vercel.json is set to "0 * * * *" on Pro (see vercel.json).
 // Moves reservations past their 48-hour expiry to 'admin_hold'. This NEVER
 // releases items back to the storefront (Boundary 2 — anti-double-sell).
 // The owner is emailed and must verify the bank dashboard before calling

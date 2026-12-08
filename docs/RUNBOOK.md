@@ -41,7 +41,7 @@ Categories are for your own filing only; the website doesn't show them.
 1. Buyer requests wire details → the piece is instantly **reserved for 48 h** and hidden. (Limits: one open hold per email, 2 per email and 3 per IP per 24 h.)
 2. Buyer sends the wire from their bank, quoting the reference code.
 3. **Wire arrives** → same webhook → sold, order recorded. Ship it.
-4. **48 h pass with no payment** → the hourly job moves it to **admin hold** and emails you. The piece **stays hidden**; this is deliberate, the wire may still be in transit.
+4. **48 h pass with no payment** → the expiry job (daily on Hobby) moves it to **admin hold** and emails you. The piece **stays hidden**; this is deliberate, the wire may still be in transit.
 
 ### Releasing an expired hold (the one thing you must do by hand)
 **Wire holds** in /admin lists them. Check your bank / Stripe first. Only if the wire is **not** coming, press **Release**. It cancels the buyer's payment details first, then puts the piece back on sale. It refuses if the payment already arrived. **Never release if there's any chance the wire still clears: that is a double-sale.**

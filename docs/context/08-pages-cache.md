@@ -47,7 +47,7 @@ File: `apps/storefront/vercel.json`
 ```json
 {
   "crons": [
-    { "path": "/api/cron/expire-reservations", "schedule": "0 * * * *"  },
+    { "path": "/api/cron/expire-reservations", "schedule": "0 6 * * *"  },
     { "path": "/api/cron/backup",              "schedule": "0 3 * * 0"  }
   ]
 }

@@ -33,8 +33,8 @@ Railway/Render are not needed. They'd only matter if you ran a separate backend,
 Verify your domain in Resend and set `RESEND_FROM_EMAIL` on it, otherwise sale and hold emails won't arrive.
 
 ## 5. Cron
-`apps/storefront/vercel.json` schedules hourly wire-hold expiry and a weekly backup.
-- **Vercel Hobby only allows daily crons**, so hourly expiry needs Pro, or an external scheduler such as cron-job.org calling `GET /api/cron/expire-reservations` with header `Authorization: Bearer <CRON_SECRET>`.
+`apps/storefront/vercel.json` schedules a daily wire-hold expiry (hourly needs Pro) and a weekly backup.
+- **Vercel Hobby only allows daily crons**, so run it hourly on Pro by setting `"0 * * * *"`, or an external scheduler such as cron-job.org calling `GET /api/cron/expire-reservations` with header `Authorization: Bearer <CRON_SECRET>`.
 - Set `BACKUP_ENCRYPTION_KEY` (64 hex chars) and `BACKUP_DESTINATION_WEBHOOK` so the weekly encrypted backup has somewhere to go.
 
 ## 6. Before launch
