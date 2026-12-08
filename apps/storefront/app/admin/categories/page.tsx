@@ -5,7 +5,7 @@ import { CategoryImageForm } from '../forms'
 import { H1, Empty, btn } from '../ui'
 
 export default async function CategoriesPage() {
-  requireAdmin()
+  await requireAdmin()
   const cats = await listAdminCategories()
   return (
     <>

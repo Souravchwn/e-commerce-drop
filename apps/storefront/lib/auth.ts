@@ -13,8 +13,12 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb)
 }
 
-export function secretMatches(provided: string | null | undefined, expected: string | undefined): boolean {
-  if (!expected || expected.length < MIN_SECRET_LENGTH) {
+export function secretMatches(
+  provided: string | null | undefined,
+  expected: string | undefined,
+  minLength = MIN_SECRET_LENGTH,
+): boolean {
+  if (!expected || expected.length < minLength) {
     console.error('[auth] expected secret is unset or too short — refusing request')
     return false
   }

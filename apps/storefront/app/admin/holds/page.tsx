@@ -4,7 +4,7 @@ import { releaseHoldAction } from '../actions'
 import { H1, Empty, Pill, btn, money, when } from '../ui'
 
 export default async function HoldsPage({ searchParams }: { searchParams: { released?: string; error?: string } }) {
-  requireAdmin()
+  await requireAdmin()
   const holds = await listWireHolds()
   return (
     <>

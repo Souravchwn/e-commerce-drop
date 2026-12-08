@@ -2,9 +2,10 @@
 
 import { useFormState, useFormStatus } from 'react-dom'
 import {
-  adminLoginAction, savePieceAction, saveDropAction, saveSettingsAction, saveCategoryImageAction, type FormState,
+  adminLoginAction, addAdminAction, changePasswordAction, savePieceAction, saveDropAction, saveSettingsAction, saveCategoryImageAction, type FormState,
 } from './actions'
 import ImageField from './ImageField'
+import PhotosField from './PhotosField'
 import { SLOTS } from '../../lib/settings-slots'
 
 const input = 'w-full bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg'
@@ -33,13 +34,62 @@ function Msg({ state }: { state: FormState }) {
 export function LoginForm() {
   const [state, action] = useFormState(adminLoginAction, null)
   return (
-    <form action={action} className="space-y-4 max-w-sm">
+    <form action={action} className="space-y-5">
       <div>
-        <label htmlFor="password" className={label}>Owner password</label>
+        <label htmlFor="email" className={label}>Email</label>
+        <input id="email" name="email" type="email" autoComplete="username" className={input} placeholder="you@example.com" />
+      </div>
+      <div>
+        <label htmlFor="password" className={label}>Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required className={input} />
       </div>
       <Msg state={state} />
-      <Save busy="Checking…">Enter</Save>
+      <Save busy="Checking…">Sign in</Save>
+      <p className={hint}>Master password only: leave the email empty.</p>
+    </form>
+  )
+}
+
+export function AddAdminForm() {
+  const [state, action] = useFormState(addAdminAction, null)
+  return (
+    <form action={action} className="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label htmlFor="a-name" className={label}>Name</label>
+        <input id="a-name" name="name" required maxLength={80} className={input} />
+      </div>
+      <div>
+        <label htmlFor="a-email" className={label}>Email</label>
+        <input id="a-email" name="email" type="email" required className={input} />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="a-pw" className={label}>Password</label>
+        <input id="a-pw" name="password" type="text" required minLength={12} autoComplete="new-password" className={input} />
+        <p className={hint}>At least 12 characters. Three or four ordinary words work well.</p>
+      </div>
+      <div className="sm:col-span-2 flex items-center gap-4"><Save>Add login</Save><Msg state={state} /></div>
+    </form>
+  )
+}
+
+export function ChangePasswordForm() {
+  const [state, action] = useFormState(changePasswordAction, null)
+  return (
+    <form action={action} className="space-y-4 max-w-sm">
+      <div>
+        <label htmlFor="pw-cur" className={label}>Current password</label>
+        <input id="pw-cur" name="current" type="password" required autoComplete="current-password" className={input} />
+      </div>
+      <div>
+        <label htmlFor="pw-new" className={label}>New password</label>
+        <input id="pw-new" name="next" type="password" required minLength={12} autoComplete="new-password" className={input} />
+      </div>
+      <div>
+        <label htmlFor="pw-again" className={label}>New password again</label>
+        <input id="pw-again" name="confirm" type="password" required minLength={12} autoComplete="new-password" className={input} />
+      </div>
+      <Msg state={state} />
+      <Save>Change password</Save>
     </form>
   )
 }
@@ -101,9 +151,7 @@ export function PieceForm({ v, drops, categories, locked }: {
       </fieldset>
 
       <div>
-        <label htmlFor="photos" className={label}>Add photos</label>
-        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="text-sm text-s-muted" />
-        <p className={hint}>The first photo is the cover. JPG, PNG or WebP, up to 8 MB each.</p>
+        <PhotosField />
         <label htmlFor="images" className={`${label} mt-4`}>Photos already on the piece (one link per line, optional “ | description”)</label>
         <textarea id="images" name="images" rows={4} defaultValue={v.images} className={`${input} font-mono text-xs`} />
       </div>

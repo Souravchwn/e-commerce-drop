@@ -10,7 +10,8 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 | `STRIPE_SECRET_KEY` | server routes | Stripe Node SDK | **Never expose to browser** |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | browser | Stripe.js | Public |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | Signature verification (`whsec_...`) | Server only |
-| `ADMIN_PASSWORD` | `/admin` login (`lib/admin.ts`) | Owner password, 12+ chars; also keys the session cookie. Unset or short = admin locked | Server only |
+| `ADMIN_PASSWORD` | `/admin` login (`lib/admin.ts`) | Master (break-glass) owner password, 12+ chars: sign in with the email left empty. Everyday logins are `admin_users` accounts (see 03). Unset = only accounts can sign in | Server only |
+| `ADMIN_ONE_CLICK` | `/admin/login` (`lib/admin.ts`) | Temporary: `true` shows a password-free "Sign in as …" button per owner login. Anyone who opens /admin can use it; a red banner shows in the panel while it is on. Remove it once passkeys land | Server only |
 | `ADMIN_EMAIL` | `lib/notify.ts` | Receives sale and wire-expiry emails | Server only |
 | `ADMIN_API_SECRET` | `/api/admin/release-item` | Bearer token for scripted calls | Server only |
 | `CRON_SECRET` | cron routes | Bearer token Vercel sends to cron routes | Server only |
@@ -33,4 +34,4 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 3. Migrations 001 and 002 create Supabase-only policies only when those roles exist, so they run cleanly on Neon. The app connects as the table owner, which RLS does not restrict.
 
 ### Demo gallery on Neon
-`pnpm --filter storefront db:seed -- --env .env.production` loads the same demo gallery as the local site (2 drops, 9 pieces, 3 categories, pictures, home page settings) from `supabase/seed/`. It refuses to run on a catalogue that already has pieces unless you add `--force`, which replaces all pieces, drops and categories. Add `--customer-email you@example.com` (and optionally `--customer-password`) to create a customer login; with no password a random one is printed once. The owner login for `/admin` is not a database account, it is `ADMIN_PASSWORD`. Remove the demo content and put in your own pieces before launch.
+`pnpm --filter storefront db:seed -- --env .env.production` loads the same demo gallery as the local site (2 drops, 9 pieces, 3 categories, pictures, home page settings) from `supabase/seed/`. It refuses to run on a catalogue that already has pieces unless you add `--force`, which replaces all pieces, drops and categories. Add `--customer-email you@example.com` (and optionally `--customer-password`, or the `SEED_CUSTOMER_PASSWORD` variable) to create a customer login, and `--only-customer` to create just that login without touching the catalogue; with no password a random one is printed once. The owner login for `/admin` is not a database account, it is `ADMIN_PASSWORD`. Remove the demo content and put in your own pieces before launch.

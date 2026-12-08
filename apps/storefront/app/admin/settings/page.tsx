@@ -4,7 +4,7 @@ import { SettingsForm } from '../forms'
 import { H1 } from '../ui'
 
 export default async function SettingsPage() {
-  requireAdmin()
+  await requireAdmin()
   const values = await readSettings().catch(() => ({} as Record<string, string>))
   return (
     <>
