@@ -44,3 +44,11 @@ Stripe → Developers → Webhooks (Test mode) → add `https://<staging address
 
 ## Day to day
 Merge work into `staging` first, try it there, then open a pull request from `staging` to `main`. Cron jobs run only on production.
+
+## How pushes deploy
+`apps/storefront/vercel.json` declares `git.deploymentEnabled` for both branches:
+- push to **`main`** deploys **production**;
+- push to **`staging`** deploys **staging** (a Preview deployment on the staging address);
+- other branches and pull requests still get their own preview links.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `staging`: typecheck, lint, migrations on a clean Postgres, the demo seed, and a real build. To make a failing CI block merging, set **GitHub → Settings → Branches → Add rule** for `main`: require a pull request and require the status check **Typecheck, lint, build**.
