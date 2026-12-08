@@ -12,10 +12,13 @@ One Next.js app on **Vercel** + one **Postgres** + **Stripe** + **Resend**. Noth
 
 Railway/Render are not needed. They'd only matter if you ran a separate backend, and there isn't one any more.
 
-## 1. Database
-1. Create a Supabase (or Neon) project. Copy the **connection string** (use the pooled/transaction URL on Vercel).
-2. In its SQL editor run `supabase/migrations/001…008` **in order**. (Supabase has the `anon` / `service_role` roles built in. On Neon, create them first: `CREATE ROLE anon NOLOGIN; CREATE ROLE service_role NOLOGIN;`.)
-3. Optional demo pieces: run `supabase/seed/demo-catalog.sql`. **Replace or delete them before launch**; they are Met Open Access (CC0) images, not your stock.
+## 1. Database (Neon)
+1. Vercel → Storage → Create Database → **Neon**, connect it to the project. This adds `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` and `POSTGRES_URL`. For running the commands below from your machine, copy the two Neon strings into `apps/storefront/.env.production`.
+2. Create the tables (applies `supabase/migrations/001…010` in order, once each):
+   `pnpm --filter storefront db:migrate -- --env .env.production`
+3. Optional demo gallery (the same pieces and pictures as the local site):
+   `pnpm --filter storefront db:seed -- --env .env.production`
+   Add `--customer-email you@example.com` for a customer login. **Replace or delete the demo pieces before launch**; the pictures are Met Open Access and Wikimedia Commons links, not your stock.
 
 ## 2. Vercel
 1. Import the repo. **Root Directory: `apps/storefront`**. (Only `apps/storefront/vercel.json` is used.)

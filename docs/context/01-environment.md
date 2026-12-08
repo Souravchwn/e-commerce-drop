@@ -31,3 +31,6 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 2. Run the migrations once from your machine, with the Neon strings in `apps/storefront/.env.production`:
    `pnpm --filter storefront db:migrate -- --env .env.production`. It applies `supabase/migrations/*.sql` in order and records each in `schema_migrations`. Add `--baseline` for a database that was set up by hand.
 3. Migrations 001 and 002 create Supabase-only policies only when those roles exist, so they run cleanly on Neon. The app connects as the table owner, which RLS does not restrict.
+
+### Demo gallery on Neon
+`pnpm --filter storefront db:seed -- --env .env.production` loads the same demo gallery as the local site (2 drops, 9 pieces, 3 categories, pictures, home page settings) from `supabase/seed/`. It refuses to run on a catalogue that already has pieces unless you add `--force`, which replaces all pieces, drops and categories. Add `--customer-email you@example.com` (and optionally `--customer-password`) to create a customer login; with no password a random one is printed once. The owner login for `/admin` is not a database account, it is `ADMIN_PASSWORD`. Remove the demo content and put in your own pieces before launch.
