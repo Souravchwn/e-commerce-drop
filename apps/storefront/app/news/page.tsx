@@ -1,71 +1,61 @@
 import Link from 'next/link'
-import Footer from '../../components/Footer'
+import PageShell from '../../components/PageShell'
 
 export const metadata = { title: 'News' }
 
-// In production this would come from Sanity. For now, static.
+// Static for now; move to a posts table when there is regular news.
 const NEWS = [
   {
-    date:    '2026-06-01',
-    label:   'New Drop',
-    title:   'Spring/Summer 2026 Drop Now Live',
-    excerpt: 'Six new pieces — sculptures and antiques from a private Parisian estate. Each piece authenticated and ready to ship.',
-    href:    '/previews',
+    date:    '2026-11-28',
+    label:   'Next drop',
+    title:   'Drop 02 · Clay & Stone, opening December 19',
+    excerpt: 'A marble head of a youth, a terracotta woman and a carved netsuke. Previews are up now.',
+    href:    '/drops',
   },
   {
-    date:    '2026-05-15',
-    label:   'Authentication',
-    title:   'New Independent Authenticator Partnership',
-    excerpt: 'We have partnered with a leading independent appraisal firm to add a second-opinion authentication layer to every piece.',
-    href:    '#',
+    date:    '2026-11-12',
+    label:   'Drop',
+    title:   'Drop 01 · Marble & Bronze is open',
+    excerpt: 'Six works in marble and bronze, from a head of Herakles to a seated Buddha.',
+    href:    '/drops',
   },
   {
-    date:    '2026-04-20',
+    date:    '2026-10-20',
     label:   'Shipping',
-    title:   'White-Glove Shipping Now Available Globally',
-    excerpt: 'We now offer full white-glove delivery — crated, insured, and tracked — to over 60 countries.',
-    href:    '#',
+    title:   'Crated, insured delivery to over 60 countries',
+    excerpt: 'Every work now travels with fine-art shippers, fully insured and tracked door to door.',
+    href:    '/terms',
   },
 ]
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 export default function NewsPage() {
   return (
-    <main>
-      <div className="border-b border-s-border px-4 py-3">
-        <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">News</h1>
-      </div>
-
-      <div className="divide-y divide-s-border">
+    <PageShell
+      title={<>From the <span className="italic">gallery</span>.</>}
+      intro="Drop announcements and gallery notes."
+      width="wide"
+    >
+      <ul className="border-t border-s-border">
         {NEWS.map((item) => (
-          <Link
-            key={item.title}
-            href={item.href}
-            className="group flex flex-col sm:flex-row gap-4 sm:gap-8 px-4 py-6 hover:bg-s-bg-sub transition-colors duration-100"
-          >
-            <div className="flex-shrink-0 sm:w-32">
-              <p className="text-2xs text-s-muted tabular-nums">{formatDate(item.date)}</p>
-              <p className="text-2xs uppercase tracking-widest text-s-red font-semibold mt-1">{item.label}</p>
-            </div>
-            <div className="flex-1">
-              <h2 className="text-sm font-bold text-s-fg mb-1 group-hover:text-s-red transition-colors duration-100">
-                {item.title}
-              </h2>
-              <p className="text-xs text-s-muted leading-relaxed">{item.excerpt}</p>
-            </div>
-            <div className="flex-shrink-0 self-center text-s-muted group-hover:text-s-red transition-colors">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-          </Link>
+          <li key={item.title} className="border-b border-s-border">
+            <Link href={item.href} className="group grid sm:grid-cols-[12rem,1fr,auto] gap-3 sm:gap-10 py-8 items-baseline">
+              <div>
+                <p className="text-xs text-s-muted tabular-nums">{formatDate(item.date)}</p>
+                <p className="text-2xs uppercase tracking-[0.2em] text-s-muted font-semibold mt-1">{item.label}</p>
+              </div>
+              <div>
+                <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-s-fg group-hover:italic transition-all">{item.title}</h2>
+                <p className="mt-2 text-sm text-s-muted leading-relaxed max-w-2xl">{item.excerpt}</p>
+              </div>
+              <span className="hidden sm:block text-s-muted group-hover:opacity-70 transition-colors" aria-hidden="true">→</span>
+            </Link>
+          </li>
         ))}
-      </div>
-
-      <Footer />
-    </main>
+      </ul>
+    </PageShell>
   )
 }

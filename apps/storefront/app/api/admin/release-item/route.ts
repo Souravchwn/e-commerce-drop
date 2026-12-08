@@ -1,93 +1,26 @@
-import { NextResponse }    from 'next/server'
-import { revalidateTag }   from 'next/cache'
-import { supabase }        from '../../../../lib/db'
-import { updateProductStatus } from '../../../../lib/sanity'
-import type { ProductReservation } from '../../../../types'
+import { NextResponse } from 'next/server'
+import { hasBearer } from '../../../../lib/auth'
+import { releaseHold } from '../../../../lib/holds'
 
 export const runtime = 'nodejs'
 
-// Human-gated inventory release endpoint (Boundary 2).
-// The store owner calls this ONLY after manually verifying their banking
-// dashboard confirms the wire was NOT received (or choosing to abandon the hold).
-// This is the ONLY path that returns an item to the live storefront.
+// Scripted access to the human-gated release (Boundary 2). The /admin area
+// uses the same function. Bearer ADMIN_API_SECRET required.
 export async function POST(req: Request): Promise<Response> {
-  // ── 1. Verify admin secret ────────────────────────────────────────────────────
-  const auth = req.headers.get('Authorization')
-  if (!auth || auth !== `Bearer ${process.env.ADMIN_API_SECRET}`) {
-    return new Response('Forbidden', { status: 403 })
+  if (!hasBearer(req, 'ADMIN_API_SECRET')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
-
-  let body: { reservationId: string }
+  let body: { reservationId?: string }
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
-
   const { reservationId } = body
-  if (!reservationId) {
-    return NextResponse.json({ error: 'reservationId is required' }, { status: 400 })
+  if (!reservationId || typeof reservationId !== 'string' || !/^[0-9a-f-]{36}$/i.test(reservationId)) {
+    return NextResponse.json({ error: 'reservationId (uuid) is required' }, { status: 400 })
   }
-
-  // ── 2. Fetch reservation ──────────────────────────────────────────────────────
-  const { data: reservation, error: fetchError } = await supabase
-    .from('product_reservations')
-    .select('*')
-    .eq('id', reservationId)
-    .maybeSingle<ProductReservation>()
-
-  if (fetchError || !reservation) {
-    return NextResponse.json({ error: 'Reservation not found' }, { status: 404 })
-  }
-
-  // ── 3. Guard: only admin_hold reservations may be released ───────────────────
-  // Cannot release a 'reserved' item (wire may still clear within 48h).
-  // Cannot release a 'completed' item (already paid, item is sold).
-  if (reservation.status !== 'admin_hold') {
-    return NextResponse.json(
-      {
-        error: `Cannot release a reservation with status '${reservation.status}'. Only 'admin_hold' items can be manually released.`,
-      },
-      { status: 409 },
-    )
-  }
-
-  // ── 4. Update reservation status → released ───────────────────────────────────
-  const { error: updateError } = await supabase
-    .from('product_reservations')
-    .update({ status: 'released' })
-    .eq('id', reservationId)
-
-  if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 })
-  }
-
-  // ── 5. Restore Medusa product to 'published' ──────────────────────────────────
-  if (reservation.product_id.startsWith('prod_')) {
-    const { setProductStatus } = await import('../../../../lib/medusa-admin')
-    await setProductStatus(reservation.product_id, 'published')
-      .catch((err) => console.error('[release-item] Medusa publish failed:', err))
-  }
-
-  // ── 6. Update Sanity product status → live ────────────────────────────────────
-  try {
-    const { sanityClient } = await import('../../../../lib/sanity')
-    const sanityProduct = await sanityClient.fetch<{ _id: string } | null>(
-      `*[_type == "product" && medusaProductId == $id][0] { _id }`,
-      { id: reservation.product_id },
-    )
-    if (sanityProduct) {
-      await updateProductStatus(sanityProduct._id, 'live')
-    }
-  } catch (err) {
-    console.error('[release-item] Sanity status update failed:', err)
-  }
-
-  // ── 7. Bust Next.js cache ──────────────────────────────────────────────────────
-  revalidateTag('products')
-  revalidateTag(`product-${reservation.product_id}`)
-
-  console.log(`[release-item] Reservation ${reservationId} released by admin. Product: ${reservation.product_id}`)
-
-  return NextResponse.json({ released: true, reservationId })
+  const result = await releaseHold(reservationId)
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
+  return NextResponse.json({ released: true, reservationId, warnings: result.warnings })
 }

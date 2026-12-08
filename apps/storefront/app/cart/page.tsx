@@ -1,50 +1,44 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
+import { readCart } from '../../lib/cart'
+import { getPieceForCheckout } from '../../lib/catalog'
+import { getCustomer } from '../../lib/customer'
 import CartSummary from '../../components/CartSummary'
-import Footer from '../../components/Footer'
+import PageShell from '../../components/PageShell'
 
 export const metadata = { title: 'Cart' }
+export const dynamic = 'force-dynamic'
 
-export default async function CartPage({
-  searchParams,
-}: {
-  searchParams: { add?: string }
-}) {
-  const cookieStore   = cookies()
-  const cartId        = cookieStore.get('medusa_cart_id')?.value
-  const customerEmail = cookieStore.get('customer_email')?.value ?? ''
+export default async function CartPage() {
+  const cart     = readCart()
+  const piece    = cart ? await getPieceForCheckout(cart.productId).catch(() => null) : null
+  const customer = await getCustomer()
 
   return (
-    <main>
-      {/* ── Page header ─────────────────────────────────────── */}
-      <div className="border-b border-s-border px-4 py-4 flex items-baseline justify-between">
-        <h1 className="text-lg font-bold uppercase tracking-wide text-s-fg">Cart</h1>
-        <Link href="/" className="text-xs text-s-muted hover:text-s-fg transition-colors">
-          ← Continue shopping
-        </Link>
-      </div>
-
-      {!cartId ? (
-        /* ── Empty cart state ─────────────────────────────── */
-        <div className="flex flex-col items-center justify-center gap-4 py-24 px-4 text-center">
-          <p className="text-s-fg font-semibold text-base">Your cart is empty.</p>
-          <p className="text-xs text-s-muted max-w-xs">
-            Browse our current drop and add a piece to get started.
-          </p>
-          <Link
-            href="/"
-            className="mt-2 bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest px-8 py-3 hover:bg-s-red hover:text-white transition-colors duration-150"
-          >
-            Shop Now
-          </Link>
+    <PageShell
+      title={piece ? <>Your <span className="italic">piece</span>.</> : <>Nothing here, <span className="italic">yet</span>.</>}
+      width="wide"
+    >
+      {piece ? (
+        <div className="max-w-2xl">
+          <CartSummary
+            title={piece.title}
+            priceCents={Math.round(piece.price * 100)}
+            customerEmail={customer?.email ?? ''}
+          />
         </div>
       ) : (
-        /* ── Cart content ─────────────────────────────────── */
-        <div className="max-w-2xl mx-auto">
-          <CartSummary cartId={cartId} customerEmail={customerEmail} />
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-md text-s-muted max-w-md">
+            Your cart is empty. Pieces are added from the drop while it&rsquo;s open.
+          </p>
+          <Link
+            href="/drops"
+            className="bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-[0.2em] px-8 py-4 hover:opacity-80 transition-colors duration-300"
+          >
+            See the drop
+          </Link>
         </div>
       )}
-      <Footer />
-    </main>
+    </PageShell>
   )
 }

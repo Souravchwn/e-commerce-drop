@@ -1,64 +1,137 @@
-import { unstable_cache } from 'next/cache'
-import { sanityClient, ALL_PRODUCTS_QUERY, urlFor } from '../lib/sanity'
-import type { SanityProductListItem } from '../types'
-import ShopGrid from '../components/ShopGrid'
+import Link from 'next/link'
+import { getDropState, getDrops, dropLabel } from '../lib/drops'
+import { getCategoryTiles } from '../lib/catalog'
+import { visibleLots, formatOpening } from '../lib/catalog-view'
+import { siteSettings, safeHref } from '../lib/settings'
+import { LotGrid } from '../components/sale/LotCard'
+import DropRail from '../components/sale/DropRail'
+import CategoryRail from '../components/sale/CategoryRail'
+import SaleBanner from '../components/ui/SaleBanner'
+import QuoteBand from '../components/ui/QuoteBand'
+import FeatureBand from '../components/ui/FeatureBand'
+import ConsignBand from '../components/ui/ConsignBand'
+import TextLink from '../components/ui/TextLink'
+import { SectionTitle } from '../components/ui/PageHeading'
+import { LogoLockup } from '../components/brand/Logo'
+import AlertSignup from '../components/drop/AlertSignup'
 import Footer from '../components/Footer'
-import type { GridProduct } from '../components/ShopGrid'
+import type { Drop } from '../types'
 
-const getProducts = unstable_cache(
-  () => sanityClient.fetch<SanityProductListItem[]>(ALL_PRODUCTS_QUERY),
-  ['all-products'],
-  { tags: ['products'], revalidate: 60 },
-)
+export const revalidate = 60
 
 export default async function HomePage() {
-  const raw = await getProducts().catch(() => [] as SanityProductListItem[])
+  const [{ current, shopOpen, upcoming }, all, tiles, cfg] = await Promise.all([
+    getDropState(),
+    getDrops().catch(() => [] as Drop[]),
+    getCategoryTiles().catch(() => []),
+    siteSettings(),
+  ])
+  const next = upcoming[0] ?? null
 
-  const products: GridProduct[] = raw.map((p) => ({
-    _id:      p._id,
-    title:    p.title,
-    slug:     p.slug,
-    price:    p.price,
-    status:   p.status,
-    imageUrl: p.images?.[0] ? urlFor(p.images[0]).width(800).height(800).url() : null,
-  }))
+  // Lead with the open drop; between drops, the next one; failing that, the last.
+  const lead = shopOpen ? current : next ?? current
+  const lots = lead ? visibleLots(lead.pieces) : []
+  const featured = lots.find((p) => p.status === 'live') ?? lots[0] ?? null
+  const rail = (upcoming.length ? upcoming : all).filter((d) => d._id !== lead?._id)
+  const past = all.filter((d) => new Date(d.opensAt).getTime() <= Date.now() && d._id !== lead?._id).slice(0, 2)
 
-  const liveCount = products.filter((p) =>
-    ['live', 'reserved', 'admin_hold'].includes(p.status),
-  ).length
+  const pieceShots = all.flatMap((d) => d.pieces).map((p) => p.images?.[0]?.url).filter(Boolean) as string[]
+  const quoteText = cfg['home.quote.text'] || featured?.caption || ''
+  const quoteBy =
+    cfg['home.quote.by'] || [featured?.maker, featured?.title].filter(Boolean).join(', ')
+  const featureHref = safeHref(cfg['home.feature.linkHref'])
 
   return (
     <main>
-      {/* ── Red scrolling ticker ────────────────────────────── */}
-      <div className="h-8 bg-s-red overflow-hidden flex items-center">
-        <div
-          className="flex whitespace-nowrap text-white text-2xs uppercase tracking-widest font-semibold"
-          style={{ animation: 'marquee 40s linear infinite' }}
-        >
-          {Array(8).fill('New Drop — 1-of-1 Sculptures & Antiques · Worldwide Shipping · Wire Transfer Available ≥ $5,000 · Each Piece Certified Authentic · ').join('')}
-        </div>
-      </div>
+      {lead ? (
+        <SaleBanner
+          drop={lead}
+          priority
+          tall
+          imageOverride={cfg['home.hero.image'] || null}
+          countdown={!shopOpen && new Date(lead.opensAt).getTime() > Date.now()}
+        />
+      ) : (
+        <section className="min-h-[56vh] flex items-center justify-center bg-s-bg-sub px-5">
+          <LogoLockup className="w-[min(420px,80%)] h-auto text-s-fg" />
+        </section>
+      )}
 
-      {/* ── Drop header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-s-border">
-        <div className="flex items-center gap-3">
-          <h1 className="text-sm font-bold uppercase tracking-widest text-s-fg">
-            Current Drop
-          </h1>
-          {liveCount > 0 && (
-            <span className="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-widest text-s-red">
-              <span className="w-1.5 h-1.5 bg-s-red rounded-full animate-pulse-dot" />
-              {liveCount} available
-            </span>
-          )}
-        </div>
-        <p className="text-2xs text-s-muted hidden sm:block">
-          {products.length} {products.length === 1 ? 'piece' : 'pieces'} total
-        </p>
-      </div>
+      {rail.length > 0 && (
+        <section className="py-16 sm:py-24">
+          <div className="px-5 mb-10">
+            <SectionTitle lead={upcoming.length ? 'Upcoming drops' : 'Recent drops'} tail="at the gallery" />
+          </div>
+          <DropRail drops={rail} label="Drops" />
+          <p className="mt-10 text-center"><TextLink href="/drops">All drops</TextLink></p>
+        </section>
+      )}
 
-      {/* ── Shop grid ───────────────────────────────────────── */}
-      <ShopGrid products={products} />
+      {lead && lots.length > 0 && (
+        <section className="max-w-[1500px] mx-auto px-5 sm:px-10 pb-20">
+          <div className="text-center mb-10">
+            <h2 className="font-serif text-4xl sm:text-6xl text-s-fg">{lead.title}</h2>
+            <p className="mt-3 text-sm text-s-muted">
+              {dropLabel(lead)} · {shopOpen ? 'open now' : `opens ${formatOpening(lead.opensAt).short}`}
+            </p>
+          </div>
+          <LotGrid items={lots.slice(0, 10)} />
+          <p className="mt-6 text-center"><TextLink href={`/drops/${lead.slug.current}#lots`}>View all lots</TextLink></p>
+        </section>
+      )}
+
+      {tiles.length > 0 && (
+        <section className="pb-20 sm:pb-28">
+          <div className="px-5 mb-10">
+            <SectionTitle lead="Explore" tail="the collection" />
+          </div>
+          <CategoryRail tiles={tiles} />
+        </section>
+      )}
+
+      {cfg['home.feature.title'] && (
+        <FeatureBand
+          image={cfg['home.feature.image'] || null}
+          title={cfg['home.feature.title']}
+          text={cfg['home.feature.text']}
+          linkLabel={cfg['home.feature.linkLabel']}
+          href={featureHref}
+        />
+      )}
+
+      <ConsignBand
+        image={cfg['home.consign.image'] || null}
+        fallback={pieceShots.slice(0, 3)}
+        title={cfg['home.consign.title'] || 'Complimentary evaluations of property'}
+        text={cfg['home.consign.text'] || 'Contact our specialists today.'}
+      />
+
+      {quoteText && (
+        <QuoteBand
+          image={cfg['home.quote.image'] || featured?.images?.[0]?.url}
+          quote={quoteText}
+          attribution={quoteBy}
+        />
+      )}
+
+      {past.map((d) => (
+        <SaleBanner key={d._id} drop={d} />
+      ))}
+
+      <section className="bg-s-fg text-s-bg">
+        <div className="max-w-[1500px] mx-auto px-5 sm:px-10 py-20 sm:py-28 grid lg:grid-cols-2 gap-12 items-center">
+          <h2 className="font-serif text-4xl sm:text-6xl leading-[1] tracking-[-0.02em]">
+            Hear about the next drop <span className="italic">first</span>.
+          </h2>
+          <div>
+            <p className="font-serif text-2xl mb-4">One email before each drop opens.</p>
+            <AlertSignup source="alerts_page" tone="inverted" />
+            <p className="mt-6 text-xs opacity-70">
+              Or <Link href="/collection" className="underline underline-offset-4">browse every work</Link>.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <Footer />
     </main>

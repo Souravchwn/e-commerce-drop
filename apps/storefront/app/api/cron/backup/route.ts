@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createCipheriv, randomBytes } from 'node:crypto'
 import { Client } from 'pg'
+import { hasBearer } from '../../../../lib/auth'
+import { databaseUrl, sslFor } from '../../../../lib/db-url'
 
 export const runtime = 'nodejs'
 // Allow up to 5 minutes — a full pg dump can take time on free tier
@@ -23,18 +25,17 @@ export const maxDuration = 300
 //   const plain = Buffer.concat([decipher.update(ct), decipher.final()])
 export async function GET(req: Request): Promise<Response> {
   // Verify Vercel cron secret
-  const auth = req.headers.get('Authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!hasBearer(req, 'CRON_SECRET')) {
     return new Response('Unauthorized', { status: 401 })
   }
 
-  const databaseUrl = process.env.DATABASE_URL
+  const dbUrl = databaseUrl()
   const encryptionKey = process.env.BACKUP_ENCRYPTION_KEY
   const destinationWebhook = process.env.BACKUP_DESTINATION_WEBHOOK
 
-  if (!databaseUrl || !encryptionKey || !destinationWebhook) {
+  if (!dbUrl || !encryptionKey || !destinationWebhook) {
     return NextResponse.json(
-      { error: 'Missing BACKUP env vars (DATABASE_URL, BACKUP_ENCRYPTION_KEY, BACKUP_DESTINATION_WEBHOOK)' },
+      { error: 'Missing BACKUP env vars (DATABASE_URL or POSTGRES_URL, BACKUP_ENCRYPTION_KEY, BACKUP_DESTINATION_WEBHOOK)' },
       { status: 500 },
     )
   }
@@ -46,7 +47,7 @@ export async function GET(req: Request): Promise<Response> {
     )
   }
 
-  const client = new Client({ connectionString: databaseUrl, ssl: { rejectUnauthorized: false } })
+  const client  = new Client({ connectionString: dbUrl, ssl: sslFor(dbUrl) })
 
   try {
     await client.connect()
@@ -60,7 +61,9 @@ export async function GET(req: Request): Promise<Response> {
       ORDER  BY table_name
     `)
 
-    const tables = tablesResult.rows.map((r) => r.table_name)
+    // Sessions and login-attempt logs are disposable; everything else (catalogue, orders, accounts, holds) is kept.
+    const SKIP = new Set(['customer_sessions', 'auth_attempts'])
+    const tables = tablesResult.rows.map((r) => r.table_name).filter((t) => !SKIP.has(t))
 
     // ── 2. Dump all rows from each table ──────────────────────────────────────
     const dump: Record<string, unknown[]> = {}
@@ -120,10 +123,7 @@ export async function GET(req: Request): Promise<Response> {
     })
   } catch (err) {
     console.error('[backup] Failed:', err)
-    return NextResponse.json(
-      { error: String(err) },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: 'Backup failed — check server logs' }, { status: 500 })
   } finally {
     await client.end().catch(() => {})
   }

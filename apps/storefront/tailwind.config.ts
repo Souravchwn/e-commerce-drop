@@ -19,6 +19,9 @@ const config: Config = {
           border:   'var(--border)',
           red:      'var(--red)',
           card:     'var(--card)',
+          ochre:    'var(--ochre)',
+          cobalt:   'var(--cobalt)',
+          paper:    'var(--paper)',
         },
         /* Fixed brand tokens (never invert) */
         sup: {
@@ -45,6 +48,7 @@ const config: Config = {
       fontFamily: {
         sans:    ['var(--font-inter)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
         display: ['var(--font-inter)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        serif:   ['var(--font-serif)', '"Times New Roman"', 'Georgia', 'serif'],
         mono:    ['"Courier New"', 'Courier', 'monospace'],
       },
       fontSize: {

@@ -61,7 +61,7 @@ export default function DropCountdown({
       <button
         onClick={() => onAddToCart(productId)}
         disabled={isPending}
-        className="w-full bg-s-fg text-s-bg text-xs font-bold uppercase tracking-widest py-4 px-4 hover:bg-s-red hover:text-white transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full bg-s-fg text-s-bg text-xs font-bold uppercase tracking-widest py-4 px-4 hover:opacity-80 transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {isPending ? (
           <>

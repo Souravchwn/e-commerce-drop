@@ -4,8 +4,7 @@ import { useState } from 'react'
 import type { WireIntentResponse, BankTransferInstructions } from '../types'
 
 interface WirePaymentModuleProps {
-  cartId:        string
-  amountCents:   number   // display only — server derives the real amount from the cart
+  amountCents:   number   // display only — server derives the real amount from the catalogue
   customerEmail: string
 }
 
@@ -31,8 +30,8 @@ function BankDetails({ details }: { details: BankTransferInstructions }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">
-        <span className="w-2 h-2 bg-s-red rounded-full animate-pulse-dot" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-s-red">Wire Instructions Ready</p>
+        <span className="w-2 h-2 bg-s-fg rounded-full animate-pulse-dot" />
+        <p className="text-xs font-semibold uppercase tracking-widest text-s-fg">Wire Instructions Ready</p>
       </div>
 
       <div className="border border-s-border mb-4">
@@ -70,7 +69,7 @@ function BankDetails({ details }: { details: BankTransferInstructions }) {
   )
 }
 
-export default function WirePaymentModule({ cartId, amountCents, customerEmail }: WirePaymentModuleProps) {
+export default function WirePaymentModule({ amountCents, customerEmail }: WirePaymentModuleProps) {
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
   const [details, setDetails] = useState<BankTransferInstructions | null>(null)
@@ -82,7 +81,7 @@ export default function WirePaymentModule({ cartId, amountCents, customerEmail }
       const res = await fetch('/api/wire-intent', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ cartId, customerEmail }),
+        body:    JSON.stringify({ customerEmail }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -121,7 +120,7 @@ export default function WirePaymentModule({ cartId, amountCents, customerEmail }
           <button
             onClick={handleRequestWire}
             disabled={loading}
-            className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest py-4 hover:bg-s-red hover:text-white transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full bg-s-fg text-s-bg text-xs font-semibold uppercase tracking-widest py-4 hover:opacity-80 transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? 'Generating Instructions…' : 'Request Bank Wire Details'}
           </button>

@@ -39,7 +39,7 @@ Change the threshold in `types/index.ts` only — `WIRE_THRESHOLD_CENTS` is the 
 2. Renders `<WirePaymentModule />` (no card fields at all)
 3. User clicks "Request Wire Details"
 4. Calls `POST /api/wire-intent` → creates `customer_balance` PaymentIntent
-5. Atomically: reserves inventory, sets Medusa product to `draft`, inserts DB row
+5. Atomically: reserves inventory, sets the piece to `reserved` (hidden), inserts DB row
 6. Returns bank details (SWIFT/ABA, reference code, hosted instructions URL)
 7. User initiates wire from their bank (outside Stripe)
 8. 48h window: if wire clears → `payment_intent.succeeded` webhook fires
@@ -57,8 +57,8 @@ Change the threshold in `types/index.ts` only — `WIRE_THRESHOLD_CENTS` is the 
 **Never import `lib/stripe.ts` in client components** — client code uses `lib/stripe-client.ts` only.
 
 **Server-side amounts**: both `/api/payment-intent` and `/api/wire-intent` take only
-`{ cartId }` (+ `customerEmail` for wire) and derive amount/product from the Medusa
-cart. Never trust client-supplied amounts.
+no amount at all (+ `customerEmail` for wire): they read the `gx_cart` cookie and derive
+amount/product from Postgres (`lib/checkout.ts`). Never trust client-supplied amounts.
 
 **Confirmation page** (`/order/confirmation`) retrieves the PaymentIntent server-side
 and branches on its real status (succeeded/processing/failed) — `redirect_status`

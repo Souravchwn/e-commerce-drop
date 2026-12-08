@@ -7,17 +7,16 @@ All routes live in `apps/storefront/app/api/`.
 ## POST `/api/wire-intent`
 Creates a Stripe wire PaymentIntent and atomically reserves inventory.
 
-**Auth**: none (public — cart must contain valid product)
+**Auth**: none (public — the `gx_cart` cookie must hold a valid piece)
 
 **Request**:
 ```typescript
-{
-  cartId:        string   // Medusa cart ID
-  customerEmail: string
-}
+{ customerEmail: string }
 ```
-**SECURITY**: amount and product are derived server-side from the Medusa cart.
-Client-supplied `amountCents`/`productId` are ignored — never reintroduce them.
+**SECURITY**: amount and product are derived server-side from the cart cookie + Postgres.
+Client-supplied amounts/ids are ignored — never reintroduce them.
+Both payment routes call `loadPurchasableCart()` (`lib/checkout.ts`) first: cart has one piece,
+it is published and `live`, its drop has opened, no active reservation → else 4xx.
 
 **Response**:
 ```typescript
@@ -38,11 +37,10 @@ Client-supplied `amountCents`/`productId` are ignored — never reintroduce them
 1. Creates/retrieves Stripe Customer by email
 2. Creates `customer_balance` PaymentIntent with `us_bank_transfer`
 3. Inserts row in `product_reservations` (`expires_at = now + 48h`, `status = 'reserved'`)
-4. Sets Medusa product status to `draft` (hidden from storefront)
+4. Sets the piece `products.status = 'reserved'` (hidden from storefront)
 
 **Error codes**:
 - `400` — missing fields, invalid email, empty cart, or cart total `< 500_000`
-- `404` — cart not found
 - `409` — product already reserved or sold
 - `500` — Stripe or DB failure
 
@@ -53,15 +51,15 @@ Creates a Stripe PaymentIntent for Tier 1 (card) carts.
 
 **Auth**: none
 
-**Request**: `{ cartId: string }`
+**Request**: none (cart cookie)
 
-**Response**: `{ clientSecret: string }`
+**Response**: `{ clientSecret, amountCents, title }`
 
-**SECURITY**: amount and product are derived server-side from the Medusa cart —
+**SECURITY**: amount and product are derived server-side from Postgres —
 client-supplied amounts are never trusted. Rejects wire-tier carts with `400`
-(they must use `/api/wire-intent`). `404` if the cart doesn't exist.
+(they must use `/api/wire-intent`). The idempotency key includes cart id, product, amount and customer.
 
-Only called when `cart.total < WIRE_THRESHOLD_CENTS`. Used by `StripeCardPayment` to initialize Stripe Elements.
+Only called when the price is `< WIRE_THRESHOLD_CENTS`. Used by `StripeCardPayment` to initialize Stripe Elements.
 
 ---
 
@@ -80,23 +78,11 @@ Secure Stripe event receiver with full idempotency.
 **Handled events**:
 | Event | Actions |
 |-------|---------|
-| `payment_intent.succeeded` | Medusa product → `draft` (hidden; throws → 500 → Stripe retry if this fails) · Zero inventory levels (no-op when `manage_inventory=false`) · `product_reservations.status = 'completed'` · Sanity `status = 'sold'` · `revalidateTag('products')` |
+| `payment_intent.succeeded` | Claim the piece (`product_reservations` → `completed`; a loser is auto-refunded) · `products.status = 'sold'` · `recordOrder` (idempotent on PI id) · owner email "New sale · Order #…" · `revalidateTag('products')` |
 
-**Note**: there is no Medusa order to capture — Stripe is the payment record by design (Medusa is catalog/inventory only). Medusa admin calls use `lib/medusa-admin.ts` (JWT service user).
+**Note**: Stripe is the money record; the `orders` table is the fulfilment record (shipping address, tracking).
 
 **Important**: return `500` on processing errors (not `200`) so Stripe retries. Idempotency table prevents double-execution once error is fixed.
-
----
-
-## POST `/api/webhooks/sanity`
-Receives Sanity product publish events.
-
-**Auth**: `x-sanity-webhook-secret` header must match `SANITY_WEBHOOK_SECRET`
-
-**Actions**:
-- If `medusaProductId` exists → update Medusa product title
-- If not → create Medusa product (1 variant, qty 1) + write `medusaProductId` back to Sanity
-- `revalidateTag('products')`
 
 ---
 
@@ -105,16 +91,16 @@ Manually releases a product from `admin_hold` back to the storefront.
 
 **Auth**: `Authorization: Bearer ADMIN_API_SECRET` (required)
 
-**Request**: `{ reservationId: string }`
+**Request**: `{ reservationId: string }` — thin wrapper over `releaseHold()` in `lib/holds.ts`, which the **/admin → Wire holds → Release** button also uses.
 
 **Guards**:
 - `403` — wrong bearer token
 - `409` — `reservation.status !== 'admin_hold'` (cannot release `reserved` or `completed`)
 
 **Actions on success**:
-1. `product_reservations.status = 'released'`
-2. Medusa product `status = 'published'`
-3. Sanity product `status = 'live'`
+1. Cancels the Stripe PaymentIntent first (refuses if it succeeded or is processing)
+2. `product_reservations.status = 'released'`
+3. `products.status = 'available'`
 4. `revalidateTag('products')`
 
 **Rule**: Only callable after owner has manually verified their banking dashboard. Never call programmatically from any automated flow.
@@ -131,9 +117,10 @@ Vercel Cron — runs hourly (`0 * * * *`).
 **For each expired reservation**:
 1. `status = 'admin_hold'`
 2. `admin_notified_at = now()`
-3. Sends HTML email to `ADMIN_EMAIL` via Resend API
+3. Sets the piece `products.status = 'admin_hold'` (still hidden)
+4. Sends email to `ADMIN_EMAIL` via Resend
 
-**Does NOT**: release the item, update Medusa, update Sanity, or trigger any other side effects. Product stays hidden until admin acts.
+**Does NOT**: release the item. Product stays hidden until the owner presses Release in /admin.
 
 ---
 

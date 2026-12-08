@@ -2,27 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Supreme-clone design tokens ────────────────────────────── */
+/* ─── Design tokens: light gallery grounds, the artwork carries the colour ─── */
 @layer base {
   :root {
     /* Light mode */
     --bg:       #FFFFFF;
-    --bg-sub:   #F5F5F5;
-    --fg:       #000000;
-    --muted:    #767676;
-    --border:   #DBDBDB;
-    --red:      #E8112D;
+    --bg-sub:   #EEEEEE;   /* lot cells, bands */
+    --fg:       #111111;
+    --muted:    #4F4F4F;
+    --border:   #DADADA;
+    --red:      #C8102E;   /* brand mark, sold, errors only */
     --card:     #FFFFFF;
+    --ochre:    #E3A126;
+    --cobalt:   #1F3FBF;
+    --paper:    #EEEEEE;
   }
 
   .dark {
     --bg:       #0D0D0D;
     --bg-sub:   #1A1A1A;
     --fg:       #FFFFFF;
-    --muted:    #8A8A8A;
+    --muted:    #B0B0B0;
     --border:   #2C2C2C;
     --red:      #E8112D;
     --card:     #141414;
+    --ochre:    #E8A93A;
+    --cobalt:   #3B5BDB;
+    --paper:    #1A1A1A;
   }
 
   *, *::before, *::after {
@@ -43,6 +49,12 @@
     background: var(--bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Fraunces: medium weight reads clearly on photos and at small sizes */
+  .font-serif {
+    font-weight: 500;
+    font-optical-sizing: auto;
   }
 
   a {
@@ -73,7 +85,18 @@
     scrollbar-width:    none;
   }
 
-  /* Supreme-style category filter active underline */
+  /* Rago-style text link: small caps, underlined */
+  .text-link {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  /* Active underline on filters and nav */
   .filter-active {
     position: relative;
   }
@@ -88,13 +111,21 @@
   }
 }
 
-/* ─── Marquee keyframe ────────────────────────────────────────── */
-@keyframes marquee {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
 @keyframes pulseDot {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.3; }
+}
+
+/* ─── Motion ─────────────────────────────────────────────────── */
+
+/* Slow museum-light zoom on banner imagery */
+.art-kenburns { animation: kenBurns 24s ease-in-out infinite alternate; }
+@keyframes kenBurns {
+  from { transform: scale(1.02) translate(0, 0); }
+  to   { transform: scale(1.08) translate(-1%, -0.8%); }
+}
+
+/* Respect reduced-motion: everything visible, nothing moving */
+@media (prefers-reduced-motion: reduce) {
+  .art-kenburns { animation: none !important; }
 }
