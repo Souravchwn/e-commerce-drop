@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getCustomer, getCustomerOrders } from '../../lib/customer'
 import { isSubscribed } from '../../lib/alerts'
 import { logOutAction, setAlertsAction } from './actions'
+import FirstTimeGuide from '../../components/FirstTimeGuide'
 import PageShell from '../../components/PageShell'
 
 export const metadata = { title: 'Account' }
@@ -27,6 +28,13 @@ export default async function AccountPage() {
       }
       width="wide"
     >
+      <FirstTimeGuide
+        storageKey="gx_customer_guide"
+        title="Welcome to Galería Xolo."
+        text="Learn how drops, payment and delivery work before your first purchase."
+        href="/guide"
+        cta="How it works"
+      />
       <div className="grid lg:grid-cols-[1fr,1.4fr] gap-14">
         <div className="space-y-10">
           <div>

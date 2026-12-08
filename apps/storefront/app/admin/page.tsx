@@ -4,6 +4,7 @@ import {
   dashboardCounts, dashboardOverview, monthlySales, dropsAtAGlance, listContactMessages, pieceThumbs,
 } from '../../lib/admin-data'
 import { listOrders } from '../../lib/orders'
+import FirstTimeGuide from '../../components/FirstTimeGuide'
 import { H1, Card, Stat, Empty, OrderStatus, cents, day, when, th, td } from './ui'
 
 const greeting = () => {
@@ -29,6 +30,13 @@ export default async function AdminHome() {
 
   return (
     <>
+      <FirstTimeGuide
+        storageKey="gx_admin_guide"
+        title="Welcome. Let’s set up your shop."
+        text="A short guide takes you from an empty shop to your first sale in eight steps."
+        href="/admin/guide"
+        cta="Start the guide"
+      />
       <H1 sub={todo.length ? 'Here is what needs you today.' : 'Nothing needs you right now.'}>{greeting()}{first}.</H1>
 
       {todo.length > 0 && (

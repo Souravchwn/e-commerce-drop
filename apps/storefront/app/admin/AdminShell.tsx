@@ -18,6 +18,7 @@ const ICONS = {
   site:     'M11 4h5v5M16 4l-7 7M8 5H4v11h11v-4',
   out:      'M8 4H4v12h4M12 7l3 3-3 3M15 10H8',
   menu:     'M3 6h14M3 10h14M3 14h14',
+  guide:    'M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM8 8a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.6M10 13.6v.1',
 } as const
 
 function Icon({ d }: { d: string }) {
@@ -56,6 +57,7 @@ export default function AdminShell({ children, name, badges, logout }: {
       { href: '/admin/settings', label: 'Site settings',     icon: 'settings' },
       { href: '/admin/people',   label: 'Alerts & messages', icon: 'people' },
       { href: '/admin/team',     label: 'Logins',            icon: 'team' },
+      { href: '/admin/guide',    label: 'Owner guide',       icon: 'guide' },
     ] },
   ]
 
