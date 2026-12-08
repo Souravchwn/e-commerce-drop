@@ -56,3 +56,4 @@ apps/storefront/public/uploads/
 
 # Private handoff of generated logins
 apps/storefront/.owner-credentials.txt
+.env.staging
