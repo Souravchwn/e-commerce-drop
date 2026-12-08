@@ -34,3 +34,10 @@ INSERT INTO site_settings (key, value) VALUES
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
 
 COMMIT;
+
+-- Home page banner: a 17th-century etching of a collector's gallery
+-- (Manfredo Settala's Wunderkammer, Milan; Rijksmuseum, CC0 via Wikimedia Commons).
+-- Owners can replace it any time in /admin/settings.
+INSERT INTO site_settings (key, value)
+VALUES ('home.hero.image', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Manfredo_Settala_Wunderkammer_in_Milan.jpg/3840px-Manfredo_Settala_Wunderkammer_in_Milan.jpg')
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();

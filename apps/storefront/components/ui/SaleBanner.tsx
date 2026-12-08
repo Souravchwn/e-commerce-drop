@@ -42,11 +42,12 @@ export default function SaleBanner({
           alt=""
           fill
           priority={priority}
-          sizes="100vw"
+          // A wide picture cropped to a tall phone screen shows only its middle, so ask for more pixels there.
+          sizes="(max-width: 768px) 280vw, 100vw"
           className="object-cover -z-10 art-kenburns"
         />
       )}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/15 to-black/55" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/40 to-black/60" />
       <div className="px-5 py-20 max-w-4xl">
         <p className="font-serif text-5xl sm:text-7xl tabular-nums leading-none">{dropDateNumerals(drop.opensAt)}</p>
         <h2 className="mt-4 font-serif text-3xl sm:text-5xl uppercase tracking-[0.05em] leading-[1.05]">
