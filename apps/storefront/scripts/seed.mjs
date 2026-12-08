@@ -4,6 +4,9 @@
 //   pnpm db:seed -- --env .env.production --force        replace a catalogue that already has pieces
 //   pnpm db:seed -- --env .env.production --customer-email you@example.com [--customer-password '...']
 //        also creates a customer login (a random password is printed once if you give none)
+//   pnpm db:seed -- --env .env.production --only-customer --customer-email you@example.com
+//        creates just the customer login and leaves the catalogue alone
+//   The password can also come from the SEED_CUSTOMER_PASSWORD environment variable.
 //
 // Run `pnpm db:migrate` first. The pictures are Met Open Access (CC0) and Wikimedia Commons
 // (public domain / CC0) links; replace them with your own in /admin before launch.
@@ -32,24 +35,27 @@ try {
     console.error('The tables are missing. Run the migrations first:  pnpm db:migrate -- --env <file>')
     process.exit(1)
   }
+  const onlyCustomer = flag('--only-customer')
   const n = Number((await client.query('SELECT COUNT(*) AS n FROM products')).rows[0].n)
-  if (n > 0 && !flag('--force')) {
+  if (!onlyCustomer && n > 0 && !flag('--force')) {
     console.error(`The catalogue already has ${n} piece(s). Seeding replaces all pieces, drops and categories.\nRun again with --force if that is what you want.`)
     process.exit(1)
   }
 
-  for (const f of FILES) {
-    process.stdout.write(`  ${f} ... `)
-    await client.query(readFileSync(join(dir, f), 'utf8'))
-    console.log('ok')
+  if (!onlyCustomer) {
+    for (const f of FILES) {
+      process.stdout.write(`  ${f} ... `)
+      await client.query(readFileSync(join(dir, f), 'utf8'))
+      console.log('ok')
+    }
+    const c = await client.query(`SELECT (SELECT COUNT(*) FROM drops) AS drops, (SELECT COUNT(*) FROM products) AS pieces,
+                                         (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM site_settings) AS settings`)
+    console.log('Loaded:', JSON.stringify(c.rows[0]))
   }
-  const c = await client.query(`SELECT (SELECT COUNT(*) FROM drops) AS drops, (SELECT COUNT(*) FROM products) AS pieces,
-                                       (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM site_settings) AS settings`)
-  console.log('Loaded:', JSON.stringify(c.rows[0]))
 
   const email = option('--customer-email')
   if (email) {
-    const given = option('--customer-password')
+    const given = option('--customer-password') || process.env.SEED_CUSTOMER_PASSWORD
     const password = given || randomBytes(12).toString('base64url')
     if (password.length < 8) {
       console.error('Customer password must be at least 8 characters.')
@@ -63,7 +69,7 @@ try {
     if (r.rowCount) console.log(`Customer created: ${email}${given ? '' : `\n  password (shown once): ${password}`}`)
     else console.log(`Customer ${email} already exists; left unchanged.`)
   }
-  console.log('Done. The site updates within a minute.')
+  console.log('Done.')
 } finally {
   await client.end()
 }
