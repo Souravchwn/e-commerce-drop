@@ -1,4 +1,4 @@
-import { getAdmin } from '../../lib/admin'
+import { getAdmin, oneClickEnabled } from '../../lib/admin'
 import { dashboardCounts } from '../../lib/admin-data'
 import { adminLogoutAction } from './actions'
 import AdminShell from './AdminShell'
@@ -15,6 +15,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const c = await dashboardCounts().catch(() => null)
   return (
     <AdminShell name={admin.name} badges={{ orders: c?.to_ship ?? 0, holds: c?.holds ?? 0 }} logout={adminLogoutAction}>
+      {oneClickEnabled() && (
+        <p role="note" className="mb-8 border border-s-red px-4 py-3 text-sm text-s-fg">
+          <strong className="text-s-red">One-click sign-in is on.</strong> Anyone who opens /admin can get in without a password.
+          Turn it off by removing ADMIN_ONE_CLICK in Vercel and redeploying.
+        </p>
+      )}
       {children}
     </AdminShell>
   )

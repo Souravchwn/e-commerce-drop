@@ -11,6 +11,7 @@ Config lives in `apps/storefront/.env.local` (local) and Vercel Project Settings
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | browser | Stripe.js | Public |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | Signature verification (`whsec_...`) | Server only |
 | `ADMIN_PASSWORD` | `/admin` login (`lib/admin.ts`) | Master (break-glass) owner password, 12+ chars: sign in with the email left empty. Everyday logins are `admin_users` accounts (see 03). Unset = only accounts can sign in | Server only |
+| `ADMIN_ONE_CLICK` | `/admin/login` (`lib/admin.ts`) | Temporary: `true` shows a password-free "Sign in as …" button per owner login. Anyone who opens /admin can use it; a red banner shows in the panel while it is on. Remove it once passkeys land | Server only |
 | `ADMIN_EMAIL` | `lib/notify.ts` | Receives sale and wire-expiry emails | Server only |
 | `ADMIN_API_SECRET` | `/api/admin/release-item` | Bearer token for scripted calls | Server only |
 | `CRON_SECRET` | cron routes | Bearer token Vercel sends to cron routes | Server only |

@@ -15,6 +15,10 @@ import { hashPassword, verifyPassword } from './password'
  *    That session is `<expiry>.<HMAC>` signed with a key derived from the password,
  *    so changing ADMIN_PASSWORD signs it out.
  *
+ * 3. One-click (temporary, until passkeys): ADMIN_ONE_CLICK=true shows a button per
+ *    owner account on /admin/login that signs in with no password. Anyone who opens
+ *    /admin can then use it. Off unless the variable is exactly "true".
+ *
  * Fails closed: no account and no ADMIN_PASSWORD means nobody gets in.
  */
 
@@ -91,6 +95,30 @@ function setCookie(value: string) {
   })
 }
 
+/** Temporary password-free sign-in. See the note at the top. */
+export const oneClickEnabled = () => process.env.ADMIN_ONE_CLICK === 'true'
+
+async function startSession(adminId: string) {
+  const token = randomBytes(32).toString('base64url')
+  await query(
+    `INSERT INTO admin_sessions (token_hash, admin_id, expires_at)
+     VALUES ($1, $2, now() + make_interval(hours => $3))`,
+    [sha256(token), adminId, SESSION_HOURS],
+  )
+  await query('UPDATE admin_users SET last_login_at = now() WHERE id = $1', [adminId])
+  await query('DELETE FROM admin_sessions WHERE expires_at < now()').catch(() => {})
+  setCookie(`u.${token}`)
+}
+
+export async function oneClickLogin(adminId: string): Promise<boolean> {
+  if (!oneClickEnabled() || !/^[0-9a-f-]{36}$/i.test(adminId)) return false
+  const [row] = await query<{ id: string; email: string }>('SELECT id, email FROM admin_users WHERE id = $1', [adminId])
+  if (!row) return false
+  await query('INSERT INTO auth_attempts (scope, email, ip, success) VALUES ($1, $2, $3, true)', ['admin-one-click', row.email, requestIp()])
+  await startSession(row.id)
+  return true
+}
+
 export type LoginResult = 'ok' | 'bad' | 'throttled' | 'unconfigured'
 
 // A real-shaped hash so unknown emails cost the same time as wrong passwords.
@@ -130,15 +158,7 @@ export async function adminLogin(emailRaw: string, password: string): Promise<Lo
   await record(!!row && ok)
   if (!row || !ok) return 'bad'
 
-  const token = randomBytes(32).toString('base64url')
-  await query(
-    `INSERT INTO admin_sessions (token_hash, admin_id, expires_at)
-     VALUES ($1, $2, now() + make_interval(hours => $3))`,
-    [sha256(token), row.id, SESSION_HOURS],
-  )
-  await query('UPDATE admin_users SET last_login_at = now() WHERE id = $1', [row.id])
-  await query('DELETE FROM admin_sessions WHERE expires_at < now()').catch(() => {})
-  setCookie(`u.${token}`)
+  await startSession(row.id)
   return 'ok'
 }
 

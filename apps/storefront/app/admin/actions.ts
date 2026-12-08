@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { query, isUniqueViolation } from '../../lib/db'
 import {
-  adminLogin, adminLogout, requireAdmin, createAdminAccount, removeAdminAccount, changeAdminPassword,
+  adminLogin, adminLogout, oneClickLogin, requireAdmin, createAdminAccount, removeAdminAccount, changeAdminPassword,
 } from '../../lib/admin'
 import { releaseHold } from '../../lib/holds'
 import { markOrderShipped, markOrderDelivered, setOrderTracking } from '../../lib/orders'
@@ -37,6 +37,11 @@ export async function adminLoginAction(_prev: FormState, form: FormData): Promis
   if (result === 'unconfigured') return { error: 'Enter your email. (The master password ADMIN_PASSWORD is not set.)' }
   if (result === 'throttled')    return { error: 'Too many attempts. Try again in 15 minutes.' }
   return { error: email ? 'Wrong email or password.' : 'Wrong master password.' }
+}
+
+export async function oneClickLoginAction(form: FormData) {
+  const ok = await oneClickLogin(str(form, 'id'))
+  redirect(ok ? '/admin' : '/admin/login')
 }
 
 export async function adminLogoutAction() {
