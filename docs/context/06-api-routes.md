@@ -108,7 +108,7 @@ Manually releases a product from `admin_hold` back to the storefront.
 ---
 
 ## GET `/api/cron/expire-reservations`
-Vercel Cron — runs hourly (`0 * * * *`).
+Vercel Cron — runs daily at 06:00 UTC (`0 6 * * *`; Vercel Hobby allows once a day. Use `0 * * * *` on Pro).
 
 **Auth**: `Authorization: Bearer CRON_SECRET` (Vercel injects automatically)
 
