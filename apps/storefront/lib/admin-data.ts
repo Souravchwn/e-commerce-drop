@@ -96,3 +96,61 @@ export async function dashboardCounts() {
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)])) as
     Record<'to_ship' | 'holds' | 'open_wires' | 'subscribers' | 'messages', number>
 }
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
+
+export interface Overview {
+  revenue_all: number; revenue_30: number; orders_all: number; orders_30: number
+  pieces_on_sale: number; pieces_sold: number; pieces_hidden: number; pieces_total: number
+  customers: number
+}
+
+/** Money is in cents; refunded orders are left out. */
+export async function dashboardOverview(): Promise<Overview> {
+  const [r] = await query<Record<string, string>>(
+    `SELECT
+       (SELECT COALESCE(SUM(amount_cents), 0) FROM orders WHERE status <> 'refunded') AS revenue_all,
+       (SELECT COALESCE(SUM(amount_cents), 0) FROM orders WHERE status <> 'refunded' AND created_at > now() - interval '30 days') AS revenue_30,
+       (SELECT COUNT(*) FROM orders WHERE status <> 'refunded') AS orders_all,
+       (SELECT COUNT(*) FROM orders WHERE status <> 'refunded' AND created_at > now() - interval '30 days') AS orders_30,
+       (SELECT COUNT(*) FROM products WHERE published AND status = 'available') AS pieces_on_sale,
+       (SELECT COUNT(*) FROM products WHERE status = 'sold') AS pieces_sold,
+       (SELECT COUNT(*) FROM products WHERE NOT published AND status = 'available') AS pieces_hidden,
+       (SELECT COUNT(*) FROM products) AS pieces_total,
+       (SELECT COUNT(*) FROM customers) AS customers`,
+  )
+  return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)])) as unknown as Overview
+}
+
+/** Sales per month for the last six months, oldest first, including empty months. */
+export const monthlySales = () =>
+  query<{ month: Date; cents: string; orders: string }>(
+    `SELECT m.month, COALESCE(SUM(o.amount_cents), 0) AS cents, COUNT(o.id) AS orders
+       FROM generate_series(date_trunc('month', now()) - interval '5 months', date_trunc('month', now()), interval '1 month') AS m(month)
+       LEFT JOIN orders o ON date_trunc('month', o.created_at) = m.month AND o.status <> 'refunded'
+      GROUP BY m.month ORDER BY m.month`,
+  )
+
+export interface DropGlance { id: string; number: number; title: string; opens_at: Date; pieces: number; available: number; sold: number }
+
+/** The open drop (most recent that has opened) and the next one to open. */
+export async function dropsAtAGlance(): Promise<{ current: DropGlance | null; next: DropGlance | null }> {
+  const sel = `SELECT d.id, d.number, d.title, d.opens_at,
+                      COUNT(p.id)::int AS pieces,
+                      COUNT(p.id) FILTER (WHERE p.status = 'available' AND p.published)::int AS available,
+                      COUNT(p.id) FILTER (WHERE p.status = 'sold')::int AS sold
+                 FROM drops d LEFT JOIN products p ON p.drop_id = d.id`
+  const [current] = await query<DropGlance>(`${sel} WHERE d.opens_at <= now() GROUP BY d.id ORDER BY d.opens_at DESC LIMIT 1`)
+  const [next] = await query<DropGlance>(`${sel} WHERE d.opens_at > now() GROUP BY d.id ORDER BY d.opens_at LIMIT 1`)
+  return { current: current ?? null, next: next ?? null }
+}
+
+/** Piece thumbnails for a set of product ids (orders keep only the id and title). */
+export async function pieceThumbs(ids: string[]): Promise<Record<string, string>> {
+  const uuids = ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i))
+  if (uuids.length === 0) return {}
+  const rows = await query<{ id: string; url: string | null }>(
+    `SELECT id::text, images->0->>'url' AS url FROM products WHERE id = ANY($1::uuid[])`, [uuids],
+  )
+  return Object.fromEntries(rows.filter((r) => r.url).map((r) => [r.id, r.url as string]))
+}

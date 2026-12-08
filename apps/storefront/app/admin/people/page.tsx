@@ -3,7 +3,7 @@ import { listAlertSubscribers, listContactMessages } from '../../../lib/admin-da
 import { H1, Empty, btn, when } from '../ui'
 
 export default async function PeoplePage() {
-  requireAdmin()
+  await requireAdmin()
   const [subs, messages] = await Promise.all([listAlertSubscribers(), listContactMessages()])
   const active = subs.filter((s) => !s.unsubscribed_at)
 

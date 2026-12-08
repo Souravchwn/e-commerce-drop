@@ -49,6 +49,9 @@ export default function Header({ shopOpen }: { shopOpen: boolean }) {
     return () => { document.body.style.overflow = '' }
   }, [open])
 
+  // The owner area has its own sidebar.
+  if (pathname.startsWith('/admin')) return null
+
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 h-11 bg-s-bg border-b border-s-border flex items-center">

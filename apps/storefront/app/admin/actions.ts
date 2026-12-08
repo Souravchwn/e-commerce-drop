@@ -3,9 +3,11 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { query, isUniqueViolation } from '../../lib/db'
-import { adminLogin, adminLogout, requireAdmin } from '../../lib/admin'
+import {
+  adminLogin, adminLogout, oneClickLogin, requireAdmin, createAdminAccount, removeAdminAccount, changeAdminPassword,
+} from '../../lib/admin'
 import { releaseHold } from '../../lib/holds'
-import { markOrderShipped } from '../../lib/orders'
+import { markOrderShipped, markOrderDelivered, setOrderTracking } from '../../lib/orders'
 import { SLOTS, safeHref } from '../../lib/settings'
 import { storeImage } from '../../lib/uploads'
 import type { ImageRef } from '../../types'
@@ -29,11 +31,17 @@ function refreshSite() {
 // ── Sign in ─────────────────────────────────────────────────────────────────
 
 export async function adminLoginAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const result = await adminLogin(String(form.get('password') ?? ''))
+  const email = str(form, 'email')
+  const result = await adminLogin(email, String(form.get('password') ?? ''))
   if (result === 'ok') redirect('/admin')
-  if (result === 'unconfigured') return { error: 'ADMIN_PASSWORD is not set (it needs at least 12 characters).' }
+  if (result === 'unconfigured') return { error: 'Enter your email. (The master password ADMIN_PASSWORD is not set.)' }
   if (result === 'throttled')    return { error: 'Too many attempts. Try again in 15 minutes.' }
-  return { error: 'Wrong password.' }
+  return { error: email ? 'Wrong email or password.' : 'Wrong master password.' }
+}
+
+export async function oneClickLoginAction(form: FormData) {
+  const ok = await oneClickLogin(str(form, 'id'))
+  redirect(ok ? '/admin' : '/admin/login')
 }
 
 export async function adminLogoutAction() {
@@ -79,7 +87,7 @@ async function imageFromForm(form: FormData, name: string, folder: string, label
 }
 
 export async function savePieceAction(_prev: FormState, form: FormData): Promise<FormState> {
-  requireAdmin()
+  await requireAdmin()
   const id    = uuidOrNull(str(form, 'id'))
   const title = str(form, 'title')
   const price = num(form, 'price')
@@ -164,7 +172,7 @@ export async function savePieceAction(_prev: FormState, form: FormData): Promise
 }
 
 export async function deletePieceAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (!id) return
   // Never delete a piece that has (or had) money attached; unpublish instead.
@@ -184,7 +192,7 @@ export async function deletePieceAction(form: FormData) {
 // ── Drops ───────────────────────────────────────────────────────────────────
 
 export async function saveDropAction(_prev: FormState, form: FormData): Promise<FormState> {
-  requireAdmin()
+  await requireAdmin()
   const id    = uuidOrNull(str(form, 'id'))
   const title = str(form, 'title')
   const opensRaw = str(form, 'opensAt') // datetime-local, entered in UTC
@@ -226,7 +234,7 @@ export async function saveDropAction(_prev: FormState, form: FormData): Promise<
 }
 
 export async function deleteDropAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (id) await query('DELETE FROM drops WHERE id = $1', [id]) // pieces stay, just unassigned
   refreshSite()
@@ -236,7 +244,7 @@ export async function deleteDropAction(form: FormData) {
 // ── Categories (a category with a picture appears as a tile on the home page) ──
 
 export async function saveCategoryAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const title = str(form, 'title')
   if (!title) return
   await query(
@@ -248,7 +256,7 @@ export async function saveCategoryAction(form: FormData) {
 }
 
 export async function saveCategoryImageAction(_prev: FormState, form: FormData): Promise<FormState> {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (!id) return { error: 'That category isn’t there any more.' }
   const img = await imageFromForm(form, 'image', 'categories', str(form, 'title') || 'category')
@@ -260,7 +268,7 @@ export async function saveCategoryImageAction(_prev: FormState, form: FormData):
 }
 
 export async function deleteCategoryAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (id) await query('DELETE FROM categories WHERE id = $1', [id])
   revalidatePath('/admin/categories')
@@ -269,15 +277,34 @@ export async function deleteCategoryAction(form: FormData) {
 // ── Orders and wire holds ───────────────────────────────────────────────────
 
 export async function shipOrderAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (!id) return
   await markOrderShipped(id, str(form, 'tracking').slice(0, 200) || null)
   revalidatePath('/admin/orders')
+  revalidatePath(`/admin/orders/${id}`)
+  revalidatePath('/admin')
+}
+
+export async function deliveredOrderAction(form: FormData) {
+  await requireAdmin()
+  const id = uuidOrNull(str(form, 'id'))
+  if (!id) return
+  await markOrderDelivered(id)
+  revalidatePath('/admin/orders')
+  revalidatePath(`/admin/orders/${id}`)
+}
+
+export async function trackingOrderAction(form: FormData) {
+  await requireAdmin()
+  const id = uuidOrNull(str(form, 'id'))
+  if (!id) return
+  await setOrderTracking(id, str(form, 'tracking').slice(0, 200) || null)
+  revalidatePath(`/admin/orders/${id}`)
 }
 
 export async function releaseHoldAction(form: FormData) {
-  requireAdmin()
+  await requireAdmin()
   const id = uuidOrNull(str(form, 'id'))
   if (!id) return
   const res = await releaseHold(id)
@@ -287,7 +314,7 @@ export async function releaseHoldAction(form: FormData) {
 // ── Site settings (pictures and short texts) ────────────────────────────────
 
 export async function saveSettingsAction(_prev: FormState, form: FormData): Promise<FormState> {
-  requireAdmin()
+  await requireAdmin()
   const values: Record<string, string> = {}
 
   for (const slot of SLOTS) {
@@ -328,4 +355,30 @@ export async function saveSettingsAction(_prev: FormState, form: FormData): Prom
   revalidatePath('/account/login')
   revalidatePath('/account/signup')
   return { ok: 'Saved. The website is updated.' }
+}
+
+// ── Owner logins ────────────────────────────────────────────────────────────
+
+export async function addAdminAction(_prev: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin()
+  const err = await createAdminAccount({ email: str(form, 'email'), name: str(form, 'name'), password: String(form.get('password') ?? '') })
+  if (err) return { error: err }
+  revalidatePath('/admin/team')
+  return { ok: 'Login added. Send them the email and password privately.' }
+}
+
+export async function removeAdminAction(form: FormData) {
+  const me = await requireAdmin()
+  const id = uuidOrNull(str(form, 'id'))
+  if (!id) return
+  const err = await removeAdminAccount(id, me)
+  redirect(`/admin/team${err ? `?error=${encodeURIComponent(err)}` : '?removed=1'}`)
+}
+
+export async function changePasswordAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requireAdmin()
+  const next = String(form.get('next') ?? '')
+  if (next !== String(form.get('confirm') ?? '')) return { error: 'The two new passwords don’t match.' }
+  const err = await changeAdminPassword(me, String(form.get('current') ?? ''), next)
+  return err ? { error: err } : { ok: 'Password changed. Other devices are signed out.' }
 }

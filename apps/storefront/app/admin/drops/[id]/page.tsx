@@ -6,7 +6,7 @@ import { DropForm } from '../../forms'
 import { H1, btn } from '../../ui'
 
 export default async function EditDrop({ params }: { params: { id: string } }) {
-  requireAdmin()
+  await requireAdmin()
   const isNew = params.id === 'new'
   const drop = isNew ? null : await getAdminDrop(params.id)
   if (!isNew && !drop) notFound()

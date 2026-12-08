@@ -57,7 +57,7 @@ apps/storefront/
   lib/holds.ts            ← releaseHold — the ONLY path out of admin_hold
   lib/orders.ts           ← orders written by the Stripe webhook
   lib/customer.ts         ← customer accounts (scrypt, hashed session tokens)
-  lib/admin.ts            ← owner login for /admin (ADMIN_PASSWORD)
+  lib/admin.ts            ← owner logins for /admin (admin_users + ADMIN_PASSWORD break-glass)
   lib/auth.ts             ← constant-time, fail-closed secret checks
   lib/stripe.ts           ← Stripe server SDK (server-only, lazy init)
   app/admin/              ← owner area; every page/action calls requireAdmin()

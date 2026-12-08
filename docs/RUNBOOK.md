@@ -1,6 +1,6 @@
 # Store Owner Runbook — Galeria Xolo
 
-How to run the store day to day. Written for the owner, not for code agents. Everything happens in **`/admin`** on your own site (sign in with `ADMIN_PASSWORD`).
+How to run the store day to day. Written for the owner, not for code agents. Everything happens in **`/admin`** on your own site (sign in with your own email and password; add or remove people under **Logins**. The master password `ADMIN_PASSWORD` works with the email left empty).
 
 ---
 
