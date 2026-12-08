@@ -15,14 +15,14 @@ export default function LotCard({ item, number }: { item: ProductListItem; numbe
 
   return (
     <Link href={`/products/${item.slug.current}`} className="group block">
-      <div className="relative aspect-square bg-s-bg-sub overflow-hidden">
+      <div className="relative aspect-[4/5] bg-s-bg-sub overflow-hidden">
         {img ? (
           <Image
             src={img}
             alt={item.title}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className={`object-contain object-bottom p-5 pt-8 transition-transform duration-700 group-hover:scale-[1.04] ${sold ? 'opacity-50 grayscale' : ''}`}
+            className={`object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.07] ${sold ? 'opacity-50 grayscale' : ''}`}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-s-muted">No image</div>
