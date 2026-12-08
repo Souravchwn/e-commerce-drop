@@ -92,6 +92,25 @@ export async function listOrders(limit = 200): Promise<Order[]> {
   return query<Order>('SELECT * FROM orders ORDER BY created_at DESC LIMIT $1', [limit])
 }
 
+/** Admin order list: optional status filter and a search over number, piece, email and name. */
+export async function searchOrders(opts: { status?: string; q?: string }, limit = 300): Promise<Order[]> {
+  const status = ['paid', 'shipped', 'delivered', 'refunded'].includes(opts.status ?? '') ? opts.status! : null
+  const q = (opts.q ?? '').trim().replace(/^#/, '').slice(0, 100)
+  return query<Order>(
+    `SELECT * FROM orders
+      WHERE ($1::text IS NULL OR status = $1)
+        AND ($2 = '' OR number::text = $2 OR product_title ILIKE '%' || $2 || '%'
+             OR customer_email ILIKE '%' || $2 || '%' OR customer_name ILIKE '%' || $2 || '%')
+      ORDER BY created_at DESC LIMIT $3`,
+    [status, q, limit],
+  )
+}
+
+export async function orderStatusCounts(): Promise<Record<string, number>> {
+  const rows = await query<{ status: string; n: string }>('SELECT status, COUNT(*) AS n FROM orders GROUP BY status')
+  return Object.fromEntries(rows.map((r) => [r.status, Number(r.n)]))
+}
+
 export async function listCustomerOrders(customerId: string): Promise<Order[]> {
   return query<Order>(
     'SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 50',
@@ -110,6 +129,20 @@ export async function markOrderShipped(orderId: string, tracking: string | null)
      WHERE id = $1 AND status = 'paid'`,
     [orderId, tracking],
   )
+}
+
+export async function markOrderDelivered(orderId: string) {
+  await query(`UPDATE orders SET status = 'delivered' WHERE id = $1 AND status = 'shipped'`, [orderId])
+}
+
+export async function setOrderTracking(orderId: string, tracking: string | null) {
+  await query(`UPDATE orders SET tracking = $2 WHERE id = $1 AND status IN ('shipped', 'delivered')`, [orderId, tracking])
+}
+
+export async function getOrder(id: string): Promise<Order | null> {
+  if (!UUID_RE.test(id)) return null
+  const rows = await query<Order>('SELECT * FROM orders WHERE id = $1', [id])
+  return rows[0] ?? null
 }
 
 export async function setOrderStatus(orderId: string, status: OrderStatus) {

@@ -36,7 +36,7 @@ Switch the Stripe dashboard to **Test mode**. Copy the `sk_test_…` and `pk_tes
 
 ## 4. Check it
 - Open the staging address. You should see the demo gallery.
-- Owner: `<staging address>/admin/login` with the staging `ADMIN_PASSWORD`.
+- Owner: `<staging address>/admin/login` with a login seeded by `--owner-logins`, or the staging `ADMIN_PASSWORD` with the email left empty.
 - Customer: `<staging address>/account/login` with the seeded customer.
 
 ## 5. Stripe webhook (test mode)

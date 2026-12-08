@@ -8,7 +8,7 @@ import { H1, btn } from '../../ui'
 export default async function EditPiece({ params, searchParams }: {
   params: { id: string }; searchParams: { saved?: string }
 }) {
-  requireAdmin()
+  await requireAdmin()
   const isNew = params.id === 'new'
   const [piece, drops, categories] = await Promise.all([
     isNew ? null : getAdminPiece(params.id),

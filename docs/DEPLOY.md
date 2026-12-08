@@ -17,7 +17,8 @@ Railway/Render are not needed. They'd only matter if you ran a separate backend,
 2. Create the tables (applies `supabase/migrations/001…010` in order, once each):
    `pnpm --filter storefront db:migrate -- --env .env.production`
 3. Optional demo gallery (the same pieces and pictures as the local site):
-   `pnpm --filter storefront db:seed -- --env .env.production`
+   `pnpm --filter storefront db:seed -- --env .env.production --owner-logins --credentials-out .owner-credentials.txt`
+   (`--owner-logins` adds two owner logins for `/admin`; their passwords go to that git-ignored file. Add more people later under Logins in `/admin`.)
    Add `--customer-email you@example.com` for a customer login. **Replace or delete the demo pieces before launch**; the pictures are Met Open Access and Wikimedia Commons links, not your stock.
 
 ## 2. Vercel
