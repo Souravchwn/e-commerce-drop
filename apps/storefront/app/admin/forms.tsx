@@ -5,6 +5,7 @@ import {
   adminLoginAction, savePieceAction, saveDropAction, saveSettingsAction, saveCategoryImageAction, type FormState,
 } from './actions'
 import ImageField from './ImageField'
+import PhotosField from './PhotosField'
 import { SLOTS } from '../../lib/settings-slots'
 
 const input = 'w-full bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg'
@@ -101,9 +102,7 @@ export function PieceForm({ v, drops, categories, locked }: {
       </fieldset>
 
       <div>
-        <label htmlFor="photos" className={label}>Add photos</label>
-        <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="text-sm text-s-muted" />
-        <p className={hint}>The first photo is the cover. JPG, PNG or WebP, up to 8 MB each.</p>
+        <PhotosField />
         <label htmlFor="images" className={`${label} mt-4`}>Photos already on the piece (one link per line, optional “ | description”)</label>
         <textarea id="images" name="images" rows={4} defaultValue={v.images} className={`${input} font-mono text-xs`} />
       </div>

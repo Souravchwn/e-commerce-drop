@@ -50,3 +50,6 @@ coverage/
 # ─── TypeScript ───────────────────────────────────────────────────────────────
 *.tsbuildinfo
 next-env.d.ts
+
+# Local dev uploads (no Blob token)
+apps/storefront/public/uploads/

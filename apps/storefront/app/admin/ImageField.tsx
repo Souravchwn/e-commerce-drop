@@ -1,30 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { shrink } from './shrink'
 
 const input = 'w-full bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg'
 const label = 'block text-2xs font-semibold uppercase tracking-[0.2em] text-s-muted mb-1.5'
-
-const MAX_SIDE = 2400
-
-/** Shrinks big photos in the browser so they upload quickly and stay under the server's size limit. */
-async function shrink(file: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file
-  try {
-    const bmp = await createImageBitmap(file)
-    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
-    if (scale === 1 && file.size < 1_500_000) return file
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bmp.width * scale)
-    canvas.height = Math.round(bmp.height * scale)
-    canvas.getContext('2d')?.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.86))
-    if (!blob || blob.size >= file.size) return file
-    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
-  } catch {
-    return file
-  }
-}
 
 /**
  * A picture the owner can upload or paste a link for, with a preview.
