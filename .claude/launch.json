@@ -6,6 +6,13 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "storefront", "dev"],
       "port": 3000
+    },
+    {
+      "name": "storefront-2",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "storefront", "exec", "next", "dev", "-p", "3001"],
+      "env": { "NEXT_DIST_DIR": ".next-dev2" },
+      "port": 3001
     }
   ]
 }
