@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import BlurBackdrop from '../components/ui/BlurBackdrop'
-import { getDropState, getDrops, dropLabel, dropCover } from '../lib/drops'
+import { dropState, getDrops, dropLabel, dropCover } from '../lib/drops'
 import { getCategoryTiles } from '../lib/catalog'
 import { visibleLots, formatOpening } from '../lib/catalog-view'
 import { siteSettings, safeHref } from '../lib/settings'
@@ -20,13 +20,22 @@ import type { Drop } from '../types'
 
 export const revalidate = 60
 
+// A failed read must not become an empty page: ISR would cache that "logo only"
+// render for everyone until the next revalidation. Throwing instead makes Next keep
+// serving the last good version. Only `next build` falls back, so a deploy never
+// fails because the database blinked; the first revalidation replaces that page.
+const building = process.env.NEXT_PHASE === 'phase-production-build'
+function load<T>(p: Promise<T>, fallback: T): Promise<T> {
+  return building ? p.catch(() => fallback) : p
+}
+
 export default async function HomePage() {
-  const [{ current, shopOpen, upcoming }, all, tiles, cfg] = await Promise.all([
-    getDropState(),
-    getDrops().catch(() => [] as Drop[]),
-    getCategoryTiles().catch(() => []),
-    siteSettings(),
+  const [all, tiles, cfg] = await Promise.all([
+    load(getDrops(), [] as Drop[]),
+    load(getCategoryTiles(), []),
+    siteSettings({ strict: !building }),
   ])
+  const { current, shopOpen, upcoming } = dropState(all)
   const next = upcoming[0] ?? null
 
   // Lead with the open drop; between drops, the next one; failing that, the last.

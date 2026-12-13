@@ -24,11 +24,16 @@ export const getSiteSettings = unstable_cache(readSettings, ['site-settings'], {
   revalidate: 60,
 })
 
-/** Settings with a safe empty fallback, for pages that must render even if the table is missing. */
-export async function siteSettings(): Promise<SiteSettings> {
+/**
+ * Settings with a safe empty fallback, for pages that must render even if the table is missing.
+ * With `strict`, only a missing table falls back; a database outage throws, so an ISR
+ * page keeps serving its last good version instead of caching one without settings.
+ */
+export async function siteSettings(opts: { strict?: boolean } = {}): Promise<SiteSettings> {
   try {
     return await getSiteSettings()
-  } catch {
+  } catch (err) {
+    if (opts.strict && (err as { code?: string })?.code !== '42P01') throw err
     const out = {} as SiteSettings
     for (const s of SLOTS) out[s.key] = ''
     return out
