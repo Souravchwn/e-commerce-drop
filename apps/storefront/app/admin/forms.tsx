@@ -6,6 +6,7 @@ import {
 } from './actions'
 import ImageField from './ImageField'
 import PhotosField from './PhotosField'
+import Select from '../../components/ui/Select'
 import { SLOTS } from '../../lib/settings-slots'
 
 const input = 'w-full bg-transparent border border-s-border px-3 py-2.5 text-sm text-s-fg focus:outline-none focus:border-s-fg'
@@ -159,17 +160,13 @@ export function PieceForm({ v, drops, categories, locked }: {
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="dropId" className={label}>Drop</label>
-          <select id="dropId" name="dropId" defaultValue={v.dropId ?? ''} className={input}>
-            <option value="">— Not in a drop yet —</option>
-            {drops.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-          </select>
+          <Select id="dropId" name="dropId" defaultValue={v.dropId ?? ''}
+            options={[{ value: '', label: 'Not in a drop yet' }, ...drops.map((d) => ({ value: d.id, label: d.title }))]} />
         </div>
         <div>
           <label htmlFor="categoryId" className={label}>Category (back-office only)</label>
-          <select id="categoryId" name="categoryId" defaultValue={v.categoryId ?? ''} className={input}>
-            <option value="">— None —</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
+          <Select id="categoryId" name="categoryId" defaultValue={v.categoryId ?? ''}
+            options={[{ value: '', label: 'None' }, ...categories.map((c) => ({ value: c.id, label: c.title }))]} />
         </div>
       </div>
 
@@ -183,10 +180,8 @@ export function PieceForm({ v, drops, categories, locked }: {
         ) : (
           <div>
             <label htmlFor="status" className={label}>Status</label>
-            <select id="status" name="status" defaultValue={v.status ?? 'available'} className={input}>
-              <option value="available">For sale</option>
-              <option value="sold">Sold elsewhere</option>
-            </select>
+            <Select id="status" name="status" defaultValue={v.status ?? 'available'} className="min-w-[12rem]"
+              options={[{ value: 'available', label: 'For sale' }, { value: 'sold', label: 'Sold elsewhere' }]} />
           </div>
         )}
       </div>
@@ -244,10 +239,8 @@ export function DropForm({ v }: {
       />
       <div>
         <label htmlFor="format" className={label}>How it sells</label>
-        <select id="format" disabled defaultValue="fixed_price" className={`${input} opacity-70`}>
-          <option value="fixed_price">Fixed price</option>
-          <option value="auction" disabled>Auction (coming later)</option>
-        </select>
+        <Select id="format" disabled defaultValue="fixed_price"
+          options={[{ value: 'fixed_price', label: 'Fixed price' }, { value: 'auction', label: 'Auction (coming later)', disabled: true }]} />
         <p className={hint}>Every drop is fixed price for now. Auctions are planned.</p>
       </div>
       <Msg state={state} />

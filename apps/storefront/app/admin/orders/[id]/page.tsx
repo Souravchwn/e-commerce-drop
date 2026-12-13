@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import ConfirmButton from '../../../../components/ui/ConfirmButton'
 import { requireAdmin } from '../../../../lib/admin'
 import { pieceThumbs } from '../../../../lib/admin-data'
 import { getOrder } from '../../../../lib/orders'
@@ -67,7 +68,7 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
                 <label htmlFor="tracking" className="block text-sm text-s-muted">Pack the piece, book the courier, then add the tracking number (optional) and press the button. The status changes to Shipped.</label>
                 <div className="flex flex-wrap gap-2">
                   <input id="tracking" name="tracking" placeholder="Tracking number" maxLength={200} className={`${field} flex-1 min-w-[12rem]`} />
-                  <button className={btnSolid}>Mark as shipped</button>
+                  <ConfirmButton className={btnSolid} busy="Saving…">Mark as shipped</ConfirmButton>
                 </div>
               </form>
             )}
@@ -78,13 +79,13 @@ export default async function OrderPage({ params }: { params: { id: string } }) 
                   <label htmlFor="tracking" className="block text-2xs font-semibold uppercase tracking-[0.15em] text-s-muted">Tracking number</label>
                   <div className="flex flex-wrap gap-2">
                     <input id="tracking" name="tracking" defaultValue={o.tracking ?? ''} maxLength={200} className={`${field} flex-1 min-w-[12rem]`} />
-                    <button className={btn}>Save</button>
+                    <ConfirmButton className={btn} busy="Saving…">Save</ConfirmButton>
                   </div>
                 </form>
                 {o.status === 'shipped' && (
                   <form action={deliveredOrderAction}>
                     <input type="hidden" name="id" value={o.id} />
-                    <button className={btnSolid}>Mark as delivered</button>
+                    <ConfirmButton className={btnSolid} busy="Saving…" confirmLabel="Mark delivered" confirm={{ title: 'Mark as delivered?', body: 'Only do this once the courier confirms delivery.' }}>Mark as delivered</ConfirmButton>
                   </form>
                 )}
               </div>

@@ -1,3 +1,4 @@
+import ConfirmButton from '../../../components/ui/ConfirmButton'
 import { requireAdmin, listAdminAccounts } from '../../../lib/admin'
 import { removeAdminAction } from '../actions'
 import { AddAdminForm, ChangePasswordForm } from '../forms'
@@ -34,7 +35,7 @@ export default async function TeamPage({ searchParams }: { searchParams: { error
                     {a.id !== me.id && (
                       <form action={removeAdminAction}>
                         <input type="hidden" name="id" value={a.id} />
-                        <button className={btn}>Remove</button>
+                        <ConfirmButton className={btn} busy="Removing…" danger confirmLabel="Remove login" confirm={{ title: `Remove ${a.name}?`, body: 'They will be signed out and can no longer open the owner area.' }}>Remove</ConfirmButton>
                       </form>
                     )}
                   </td>

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ConfirmButton from '../../../../components/ui/ConfirmButton'
 import { requireAdmin } from '../../../../lib/admin'
 import { getAdminPiece, listAdminDrops, listAdminCategories } from '../../../../lib/admin-data'
 import { deletePieceAction } from '../../actions'
@@ -43,7 +44,7 @@ export default async function EditPiece({ params, searchParams }: {
       {piece && (
         <form action={deletePieceAction} className="mt-14 pt-6 border-t border-s-border">
           <input type="hidden" name="id" value={piece.id} />
-          <button className={btn}>Remove this piece</button>
+          <ConfirmButton className={btn} busy="Removing…" danger confirmLabel="Remove piece" confirm={{ title: 'Remove this piece?', body: 'It disappears from the shop. If it ever had a buyer it is only hidden, never erased.' }}>Remove this piece</ConfirmButton>
           <p className="mt-2 text-xs text-s-muted">If it ever had a buyer it’s only hidden, never erased.</p>
         </form>
       )}

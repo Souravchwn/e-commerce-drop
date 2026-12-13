@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAdmin } from '../../../lib/admin'
 import { listAdminPieces, type AdminPiece } from '../../../lib/admin-data'
+import Select from '../../../components/ui/Select'
 import { H1, Empty, PieceStatus, Tabs, btn, field, money, th, td } from '../ui'
 
 const FILTERS: Record<string, { label: string; test: (p: AdminPiece) => boolean }> = {
@@ -32,11 +33,8 @@ export default async function PiecesPage({ searchParams }: { searchParams: { sho
           tabs={Object.entries(FILTERS).map(([value, f]) => ({ value, label: f.label, n: inDrop.filter(f.test).length }))} />
         <form action="/admin/pieces" method="get" role="search" className="flex flex-wrap gap-2">
           {show && <input type="hidden" name="show" value={show} />}
-          <select name="drop" defaultValue={drop} aria-label="Drop" className={field}>
-            <option value="">Every drop</option>
-            {drops.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
-            <option value="none">Not in a drop</option>
-          </select>
+          <Select name="drop" defaultValue={drop} ariaLabel="Drop" submitOnChange className="min-w-[11rem] !py-2"
+            options={[{ value: '', label: 'Every drop' }, ...drops.map(([id, title]) => ({ value: id, label: title })), { value: 'none', label: 'Not in a drop' }]} />
           <input type="search" name="q" defaultValue={searchParams.q} placeholder="Title, maker…" aria-label="Search pieces" className={`${field} w-48`} />
           <button className={btn}>Filter</button>
         </form>

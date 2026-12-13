@@ -1,6 +1,7 @@
 'use client'
 
 import { useFormState, useFormStatus } from 'react-dom'
+import Select from './ui/Select'
 import { contactAction, type ContactState } from '../app/contact/actions'
 
 const field =
@@ -44,12 +45,11 @@ export default function ContactForm() {
       </div>
       <div>
         <label htmlFor="c-topic" className={labelCls}>About</label>
-        <select id="c-topic" name="topic" className={field} defaultValue="general">
-          <option value="general">A general question</option>
-          <option value="order">An order or shipping</option>
-          <option value="consignment">Selling or consigning a piece</option>
-          <option value="press">Press</option>
-        </select>
+        <Select id="c-topic" name="topic" className={field} defaultValue="general"
+          options={[
+            { value: 'general', label: 'A general question' }, { value: 'order', label: 'An order or shipping' },
+            { value: 'consignment', label: 'Selling or consigning a piece' }, { value: 'press', label: 'Press' },
+          ]} />
       </div>
       <div>
         <label htmlFor="c-message" className={labelCls}>Message</label>
