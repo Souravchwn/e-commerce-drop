@@ -87,7 +87,7 @@
 
   /* Rago-style text link: small caps, underlined */
   .text-link {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -125,7 +125,30 @@
   to   { transform: scale(1.08) translate(-1%, -0.8%); }
 }
 
+/* Blurred section backdrop: slow drift and a wandering light. Runs only while on screen. */
+.blur-backdrop__drift { animation: backdropDrift 38s ease-in-out infinite alternate; animation-play-state: paused; }
+.blur-backdrop__glow {
+  background:
+    radial-gradient(40% 55% at 30% 40%, rgb(255 255 255 / 0.10), transparent 70%),
+    radial-gradient(35% 50% at 70% 65%, rgb(255 255 255 / 0.07), transparent 70%);
+  animation: backdropGlow 26s ease-in-out infinite alternate;
+  animation-play-state: paused;
+  mix-blend-mode: soft-light;
+}
+.blur-backdrop[data-live] .blur-backdrop__drift,
+.blur-backdrop[data-live] .blur-backdrop__glow { animation-play-state: running; }
+@keyframes backdropDrift {
+  0%   { transform: scale(1.15) translate3d(0, 0, 0) rotate(0deg); }
+  50%  { transform: scale(1.28) translate3d(-3%, 2%, 0) rotate(1.5deg); }
+  100% { transform: scale(1.2) translate3d(3%, -2%, 0) rotate(-1deg); }
+}
+@keyframes backdropGlow {
+  from { transform: translate3d(-8%, -4%, 0); opacity: 0.6; }
+  to   { transform: translate3d(8%, 5%, 0);   opacity: 1; }
+}
+
 /* Respect reduced-motion: everything visible, nothing moving */
 @media (prefers-reduced-motion: reduce) {
   .art-kenburns { animation: none !important; }
+  .blur-backdrop__drift, .blur-backdrop__glow { animation: none !important; }
 }

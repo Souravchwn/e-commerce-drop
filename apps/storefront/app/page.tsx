@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import BlurBackdrop from '../components/ui/BlurBackdrop'
 import { getDropState, getDrops, dropLabel, dropCover } from '../lib/drops'
 import { getCategoryTiles } from '../lib/catalog'
 import { visibleLots, formatOpening } from '../lib/catalog-view'
@@ -34,7 +34,7 @@ export default async function HomePage() {
   const lots = lead ? visibleLots(lead.pieces) : []
   const featured = lots.find((p) => p.status === 'live') ?? lots[0] ?? null
   const rail = (upcoming.length ? upcoming : all).filter((d) => d._id !== lead?._id)
-  const railBackdrop = rail.length ? dropCover(rail[0]) : null
+  const railBackdrops = rail.map((d) => dropCover(d)).filter(Boolean) as string[]
   const past = all.filter((d) => new Date(d.opensAt).getTime() <= Date.now() && d._id !== lead?._id).slice(0, 2)
 
   const pieceShots = all.flatMap((d) => d.pieces).map((p) => p.images?.[0]?.url).filter(Boolean) as string[]
@@ -61,13 +61,7 @@ export default async function HomePage() {
 
       {rail.length > 0 && (
         <section className="relative isolate overflow-hidden py-16 sm:py-24">
-          {/* The lead drop's own photo, zoomed and blurred, washed with the page colour so text stays readable. */}
-          {railBackdrop && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-              <Image src={railBackdrop} alt="" fill sizes="50vw" className="object-cover scale-150 blur-2xl" />
-              <div className="absolute inset-0 bg-s-bg opacity-60" />
-            </div>
-          )}
+          <BlurBackdrop images={railBackdrops} />
           <div className="px-5 mb-10">
             <SectionTitle lead={upcoming.length ? 'Upcoming drops' : 'Recent drops'} tail="at the gallery" />
           </div>
@@ -90,7 +84,8 @@ export default async function HomePage() {
       )}
 
       {tiles.length > 0 && (
-        <section className="pb-20 sm:pb-28">
+        <section className="relative isolate overflow-hidden py-16 sm:py-24">
+          <BlurBackdrop images={tiles.map((t) => t.imageUrl)} />
           <div className="px-5 mb-10">
             <SectionTitle lead="Explore" tail="the collection" />
           </div>

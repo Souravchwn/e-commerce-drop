@@ -76,35 +76,23 @@ export default function DropCountdown({
   if (!timeLeft) return null
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-2xs uppercase tracking-widest text-s-muted font-semibold">Available In</p>
-
-      <div className="flex items-end gap-1" aria-live="polite" aria-atomic="true">
+    <div>
+      <p className="text-sm text-s-muted mb-2">Opens in</p>
+      <div className="grid grid-cols-4 border border-s-border divide-x divide-s-border" role="timer"
+        aria-label={`${timeLeft.days} days, ${timeLeft.hours} hours and ${timeLeft.minutes} minutes until the drop opens`}>
         {[
           { value: timeLeft.days,    label: 'Days' },
-          { value: timeLeft.hours,   label: 'Hrs'  },
+          { value: timeLeft.hours,   label: 'Hours' },
           { value: timeLeft.minutes, label: 'Min'  },
           { value: timeLeft.seconds, label: 'Sec'  },
-        ].map(({ value, label }, i) => (
-          <div key={label} className="flex items-end">
-            <div className="flex flex-col items-center">
-              <span className="text-4xl font-black tabular-nums text-s-fg leading-none">{pad(value)}</span>
-              <span className="text-2xs text-s-muted uppercase tracking-widest mt-1">{label}</span>
-            </div>
-            {i < 3 && (
-              <span className="text-3xl font-black text-s-muted/50 leading-none mb-4 mx-0.5 select-none">:</span>
-            )}
+        ].map(({ value, label }) => (
+          <div key={label} className="flex flex-col items-center py-3">
+            {/* The server and browser clocks differ by a moment; that is expected. */}
+            <span suppressHydrationWarning className="font-serif text-3xl tabular-nums text-s-fg leading-none">{pad(value)}</span>
+            <span className="mt-1.5 text-2xs text-s-muted uppercase tracking-widest">{label}</span>
           </div>
         ))}
       </div>
-
-      <button
-        disabled
-        aria-disabled="true"
-        className="w-full bg-s-bg-sub text-s-muted text-xs font-bold uppercase tracking-widest py-4 px-4 cursor-not-allowed border border-s-border"
-      >
-        Coming Soon
-      </button>
     </div>
   )
 }
