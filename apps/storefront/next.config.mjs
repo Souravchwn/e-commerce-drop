@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // A second local dev server needs its own build folder, or the two overwrite each other.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     remotePatterns: [
       // Demo catalogue (The Met Open Access, CC0) and owner uploads (Vercel Blob)
