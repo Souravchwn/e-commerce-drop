@@ -15,7 +15,8 @@ export default function CategoryRail({ tiles }: { tiles: CategoryTile[] }) {
             <div className="relative aspect-square bg-s-bg-sub overflow-hidden">
               <Image src={t.imageUrl} alt="" fill sizes="250px" className="object-cover group-hover:scale-[1.03] transition-transform duration-700" />
             </div>
-            <p className="mt-3 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-s-fg">{t.title}</p>
+            <p className="mt-4 text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-s-fg">{t.title}</p>
+            <p className="mt-1 text-center text-[13px] text-s-fg opacity-80 tabular-nums">{t.count} {t.count === 1 ? 'piece' : 'pieces'}</p>
           </Link>
         </RailItem>
       ))}

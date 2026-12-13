@@ -43,13 +43,13 @@ export default function ProductImageGallery({
         </div>
       )}
 
-      <div className={`group relative flex-1 aspect-square sm:aspect-[4/5] bg-s-bg-sub overflow-hidden ${isSold ? 'grayscale opacity-70' : ''}`}>
+      <div className={`group relative w-full sm:flex-1 aspect-square lg:aspect-auto lg:h-[calc(100vh-148px)] lg:min-h-[420px] lg:max-h-[780px] bg-s-bg-sub overflow-hidden ${isSold ? 'grayscale opacity-70' : ''}`}>
         <Image
           src={images[active].url}
           alt={images[active].alt}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 50vw"
+          sizes="(max-width: 1024px) 100vw, 55vw"
           className="object-cover transition-transform duration-[1200ms] ease-out sm:group-hover:scale-[1.06]"
         />
         {images.length > 1 && (
