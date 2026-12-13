@@ -43,14 +43,14 @@ export default function ProductImageGallery({
         </div>
       )}
 
-      <div className={`relative flex-1 aspect-[4/5] bg-s-bg-sub overflow-hidden ${isSold ? 'grayscale opacity-70' : ''}`}>
+      <div className={`relative w-full sm:flex-1 aspect-square lg:aspect-auto lg:h-[calc(100vh-148px)] lg:min-h-[420px] lg:max-h-[780px] bg-s-bg-sub overflow-hidden ${isSold ? 'grayscale opacity-70' : ''}`}>
         <Image
           src={images[active].url}
           alt={images[active].alt}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          className="object-contain object-bottom p-6 sm:p-10"
+          sizes="(max-width: 1024px) 100vw, 55vw"
+          className="object-contain p-3 sm:p-5"
         />
         {isSold && (
           <span className="absolute top-0 left-0 bg-s-red text-white text-[10px] font-semibold uppercase tracking-[0.12em] px-3 py-1.5">

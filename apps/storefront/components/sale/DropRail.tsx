@@ -20,9 +20,9 @@ export default function DropRail({ drops, label }: { drops: Drop[]; label: strin
               </div>
             </a>
             <div className="mt-3 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-s-fg leading-snug">{d.title}</p>
-              <p className="mt-1 text-xs text-s-muted">{dropDateLong(d.opensAt)}</p>
-              <TextLink href={`${href}#lots`} className="inline-block mt-2">View lots</TextLink>
+              <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-s-fg leading-snug">{d.title}</p>
+              <p className="mt-1 text-[13px] text-s-fg opacity-80">{dropDateLong(d.opensAt)}</p>
+              <TextLink href={`${href}#lots`} className="inline-block mt-3">View lots</TextLink>
             </div>
           </RailItem>
         )

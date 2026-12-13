@@ -7,6 +7,7 @@ import { describePrice } from '../../../lib/pricing'
 import PurchasePanel from '../../../components/sale/PurchasePanel'
 import LotCard from '../../../components/sale/LotCard'
 import ProductImageGallery from '../../../components/ProductImageGallery'
+import AlertSignup from '../../../components/drop/AlertSignup'
 import Rail, { RailItem } from '../../../components/ui/Rail'
 import { SectionTitle } from '../../../components/ui/PageHeading'
 import Footer from '../../../components/Footer'
@@ -56,11 +57,17 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const paragraphs = product.description.split(/\n\s*\n/).filter(Boolean)
   const d = product.dimensions
   const spec = [
-    product.period,
-    product.medium,
-    d ? `${cmToIn(d.heightCm)} x ${cmToIn(d.widthCm)} x ${cmToIn(d.lengthCm)} in (${d.heightCm} x ${d.widthCm} x ${d.lengthCm} cm)` : null,
-    product.weightGrams ? `${(product.weightGrams / 1000).toFixed(2)} kg` : null,
-  ].filter(Boolean) as string[]
+    ['Period', product.period],
+    ['Medium', product.medium],
+    ['Dimensions', d ? `${cmToIn(d.heightCm)} x ${cmToIn(d.widthCm)} x ${cmToIn(d.lengthCm)} in (${d.heightCm} x ${d.widthCm} x ${d.lengthCm} cm)` : null],
+    ['Weight', product.weightGrams ? `${(product.weightGrams / 1000).toFixed(2)} kg` : null],
+  ].filter((row): row is [string, string] => !!row[1])
+
+  const lotLine = [
+    product.lotNumber != null ? `Lot ${product.lotNumber}` : null,
+    drop?.title,
+    drop ? dropDateLong(drop.opensAt) : null,
+  ].filter(Boolean).join(' · ')
 
   return (
     <main>
@@ -74,37 +81,24 @@ export default async function ProductPage({ params }: { params: { slug: string }
         )}
       </nav>
 
-      <div className="max-w-[1500px] mx-auto px-5 sm:px-10 py-8 sm:py-12 grid lg:grid-cols-[1.15fr,1fr] gap-10 lg:gap-16 items-start">
+      <div className="max-w-[1400px] mx-auto px-5 sm:px-10 py-6 sm:py-10 grid lg:grid-cols-[minmax(0,1.3fr),minmax(0,1fr)] gap-8 lg:gap-14 items-start">
         <div className="lg:sticky lg:top-[68px]">
           <ProductImageGallery images={imageData} isSold={isSold} />
         </div>
 
-        <div>
-          <p className="font-serif text-4xl tabular-nums text-s-fg leading-none">
-            {product.lotNumber ?? '1'}
-          </p>
-          {drop && (
-            <p className="mt-2 text-[11px] uppercase tracking-[0.1em] text-s-muted">
-              {drop.title}, {dropDateLong(drop.opensAt)}
-            </p>
-          )}
-
+        <div className="w-full max-w-xl">
+          {lotLine && <p className="text-[11px] uppercase tracking-[0.1em] text-s-muted">{lotLine}</p>}
           {product.maker && (
-            <p className="mt-8 text-[12px] font-semibold uppercase tracking-[0.1em] text-s-fg">
+            <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.1em] text-s-fg">
               {product.maker}
               {product.makerDates && <span className="font-normal text-s-muted"> {product.makerDates}</span>}
             </p>
           )}
-          <h1 className="mt-1 font-serif text-4xl sm:text-5xl leading-[1] tracking-[-0.01em] text-s-fg">{product.title}</h1>
+          <h1 className="mt-3 font-serif text-4xl sm:text-5xl leading-[1.05] tracking-[-0.02em] text-s-fg text-balance">{product.title}</h1>
 
-          {spec.length > 0 && (
-            <ul className="mt-5 space-y-0.5 text-sm text-s-muted">
-              {spec.map((line) => <li key={line}>{line}</li>)}
-            </ul>
-          )}
-
-          <div className="mt-8 border-t border-s-border pt-6">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          {/* Buy box: price, state and the one thing to do about it */}
+          <div className="mt-7 border border-s-border p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <span className="font-serif text-4xl tabular-nums text-s-fg">{isSold ? 'Sold' : price.primary}</span>
               {!isSold && isLive && (
                 <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-fg">Available now</span>
@@ -114,22 +108,26 @@ export default async function ProductPage({ params }: { params: { slug: string }
               )}
             </div>
             {price.secondary && <p className="mt-1 text-sm text-s-muted tabular-nums">{price.secondary}</p>}
-          </div>
 
-          <div className="mt-6">
-            {isSold ? (
-              <p className="border border-s-border py-4 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-s-muted">
-                This piece has found its home
-              </p>
-            ) : isHeld ? (
-              <p className="border border-s-border py-4 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-s-muted">
-                Currently unavailable
-              </p>
-            ) : (
-              <PurchasePanel format={format} productId={product._id} dropDate={product.dropDate} />
+            <div className="mt-5">
+              {isSold ? (
+                <p className="text-sm text-s-muted">This piece has found its home.</p>
+              ) : isHeld ? (
+                <p className="text-sm text-s-muted">Currently unavailable.</p>
+              ) : (
+                <PurchasePanel format={format} productId={product._id} dropDate={product.dropDate} />
+              )}
+            </div>
+
+            {product.status === 'upcoming' && (
+              <div className="mt-5 border-t border-s-border pt-5">
+                <p className="mb-3 text-sm text-s-fg">Get an email before this drop opens.</p>
+                <AlertSignup source="drop_page" />
+              </div>
             )}
+
             {!isSold && !isHeld && format === 'fixed_price' && (
-              <p className="mt-3 text-xs text-s-muted">
+              <p className="mt-4 text-xs text-s-muted">
                 {product.price >= 5000
                   ? 'Wire transfer required for purchases of $5,000 and over.'
                   : 'Card, Apple Pay and Google Pay accepted.'}
@@ -137,10 +135,21 @@ export default async function ProductPage({ params }: { params: { slug: string }
             )}
           </div>
 
+          {spec.length > 0 && (
+            <dl className="mt-8 border-t border-s-border">
+              {spec.map(([term, value]) => (
+                <div key={term} className="grid grid-cols-[7rem,1fr] gap-4 border-b border-s-border py-3">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-muted pt-0.5">{term}</dt>
+                  <dd className="text-sm text-s-fg">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
           {paragraphs.length > 0 && (
-            <div className="mt-10 border-t border-s-border pt-8 space-y-4">
+            <div className="mt-8 space-y-4">
               {paragraphs.map((para, i) => (
-                <p key={i} className={i === 0 ? 'font-serif text-2xl leading-snug text-s-fg' : 'text-sm leading-relaxed text-s-muted'}>
+                <p key={i} className={`text-[15px] leading-relaxed ${i === 0 ? 'text-s-fg' : 'text-s-muted'}`}>
                   {para}
                 </p>
               ))}
