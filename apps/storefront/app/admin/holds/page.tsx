@@ -1,3 +1,4 @@
+import ConfirmButton from '../../../components/ui/ConfirmButton'
 import { requireAdmin } from '../../../lib/admin'
 import { listWireHolds } from '../../../lib/admin-data'
 import { releaseHoldAction } from '../actions'
@@ -30,7 +31,7 @@ export default async function HoldsPage({ searchParams }: { searchParams: { rele
               {h.status === 'admin_hold' ? (
                 <form action={releaseHoldAction}>
                   <input type="hidden" name="id" value={h.id} />
-                  <button className={btn}>Release (no money arrived)</button>
+                  <ConfirmButton className={btn} busy="Releasing…" danger confirmLabel="Release piece" confirm={{ title: 'Did the money arrive?', body: 'Release only if the wire did not arrive. This cancels the buyer’s payment details and puts the piece back on sale.' }}>Release (no money arrived)</ConfirmButton>
                 </form>
               ) : <Pill>Waiting for the wire</Pill>}
             </li>

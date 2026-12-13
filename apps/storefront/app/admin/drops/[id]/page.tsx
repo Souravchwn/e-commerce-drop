@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import ConfirmButton from '../../../../components/ui/ConfirmButton'
 import { requireAdmin } from '../../../../lib/admin'
 import { getAdminDrop } from '../../../../lib/admin-data'
 import { deleteDropAction } from '../../actions'
@@ -27,7 +28,7 @@ export default async function EditDrop({ params }: { params: { id: string } }) {
           </p>
           <form action={deleteDropAction} className="mt-8 pt-6 border-t border-s-border">
             <input type="hidden" name="id" value={drop.id} />
-            <button className={btn}>Delete this drop</button>
+            <ConfirmButton className={btn} busy="Deleting…" danger confirmLabel="Delete drop" confirm={{ title: 'Delete this drop?', body: 'Its pieces are kept and become unassigned. The drop itself cannot be restored.' }}>Delete this drop</ConfirmButton>
             <p className="mt-2 text-xs text-s-muted">Its pieces are kept, just unassigned.</p>
           </form>
         </>

@@ -1,3 +1,4 @@
+import ConfirmButton from '../../../components/ui/ConfirmButton'
 import { requireAdmin } from '../../../lib/admin'
 import { listAdminCategories } from '../../../lib/admin-data'
 import { saveCategoryAction, deleteCategoryAction } from '../actions'
@@ -28,7 +29,7 @@ export default async function CategoriesPage() {
                   {c.piece_count} pieces
                   <form action={deleteCategoryAction}>
                     <input type="hidden" name="id" value={c.id} />
-                    <button className="text-xs uppercase tracking-[0.15em] hover:opacity-70">Delete</button>
+                    <ConfirmButton className="text-xs uppercase tracking-[0.15em] hover:opacity-70" busy="Deleting…" danger confirmLabel="Delete category" confirm={{ title: `Delete “${c.title}”?`, body: 'Pieces in it are kept and become uncategorised.' }}>Delete</ConfirmButton>
                   </form>
                 </span>
               </div>

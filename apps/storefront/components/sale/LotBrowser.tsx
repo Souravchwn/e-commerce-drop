@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { LotGrid } from './LotCard'
+import Select from '../ui/Select'
 import type { ProductListItem } from '../../types'
 
 type Sort = 'lot' | 'low' | 'high'
@@ -31,17 +32,16 @@ export default function LotBrowser({ items, numbers = true, searchLabel = 'Searc
   return (
     <div id="lots" className="scroll-mt-14">
       <div className="grid sm:grid-cols-[auto,auto,1fr] gap-3 py-6">
-        <select aria-label="Show" value={show} onChange={(e) => setShow(e.target.value as Show)} className={field}>
-          <option value="all">Show: all</option>
-          <option value="live">Show: available</option>
-          <option value="upcoming">Show: coming</option>
-          <option value="sold">Show: sold</option>
-        </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={field}>
-          <option value="lot">Sort: default</option>
-          <option value="low">Sort: price, low to high</option>
-          <option value="high">Sort: price, high to low</option>
-        </select>
+        <Select ariaLabel="Show" value={show} onChange={(v) => setShow(v as Show)} className={`${field} w-full`}
+          options={[
+            { value: 'all', label: 'Show: all' }, { value: 'live', label: 'Show: available' },
+            { value: 'upcoming', label: 'Show: coming' }, { value: 'sold', label: 'Show: sold' },
+          ]} />
+        <Select ariaLabel="Sort" value={sort} onChange={(v) => setSort(v as Sort)} className={`${field} w-full`}
+          options={[
+            { value: 'lot', label: 'Sort: default' }, { value: 'low', label: 'Sort: price, low to high' },
+            { value: 'high', label: 'Sort: price, high to low' },
+          ]} />
         <input
           type="search"
           value={q}
