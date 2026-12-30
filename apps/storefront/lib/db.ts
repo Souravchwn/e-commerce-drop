@@ -16,17 +16,60 @@ export function getPool(): Pool {
   if (globalThis.__galleryPool) return globalThis.__galleryPool
   const url = databaseUrl()
   if (!url) throw new Error('DATABASE_URL is not set')
-  const pool = new Pool({ connectionString: url, ssl: sslFor(url), max: 5, connectionTimeoutMillis: 10_000 })
+  const pool = new Pool({
+    connectionString: url,
+    ssl: sslFor(url),
+    max: 5,
+    connectionTimeoutMillis: 10_000,
+    // Close idle connections well before Neon suspends the compute and drops them.
+    idleTimeoutMillis: 30_000,
+    keepAlive: true,
+  })
+  // Neon (or a restart) can drop an idle connection. Without this listener that
+  // 'error' event is unhandled and takes the whole server process down.
+  pool.on('error', (err) => console.error('[db] idle connection dropped:', err.message))
   globalThis.__galleryPool = pool // survive Next dev hot reloads
   return pool
+}
+
+const LOST_CONNECTION_CODES = new Set([
+  'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ECONNREFUSED',
+  '57P01', '57P02', '57P03', // server shut down / restarting (Neon waking up)
+  '08000', '08001', '08003', '08006',
+])
+
+/** The connection died or never came up, as opposed to a problem with the SQL itself. */
+export function isConnectionError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null
+  if (!e) return false
+  if (e.code && LOST_CONNECTION_CODES.has(e.code)) return true
+  return /connection terminated|timeout exceeded when trying to connect|server closed the connection|Client has encountered a connection error/i
+    .test(e.message ?? '')
+}
+
+/** Never sent to the server, so trying again cannot apply anything twice. */
+function failedBeforeSending(err: unknown): boolean {
+  return /timeout exceeded when trying to connect/i.test((err as Error)?.message ?? '') ||
+    (err as { code?: string })?.code === 'ECONNREFUSED'
 }
 
 export async function query<T extends object = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  const res = await getPool().query(text, params)
-  return res.rows as T[]
+  try {
+    const res = await getPool().query(text, params)
+    return res.rows as T[]
+  } catch (err) {
+    // One retry on a fresh connection: a stale pooled connection after Neon
+    // suspended, or a cold start that missed the first connect. Writes are only
+    // retried when the statement provably never reached the server.
+    const readOnly = /^\s*select\b/i.test(text)
+    if (!isConnectionError(err) || !(readOnly || failedBeforeSending(err))) throw err
+    console.warn('[db] retrying after connection error:', (err as Error).message)
+    const res = await getPool().query(text, params)
+    return res.rows as T[]
+  }
 }
 
 export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
