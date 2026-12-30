@@ -19,7 +19,7 @@ export default function PageShell({
   return (
     <main>
       <PageHeading title={title} intro={intro} />
-      <div className="max-w-[1500px] mx-auto px-5 sm:px-10 pb-20 sm:pb-28 border-t border-s-border pt-14 sm:pt-20">
+      <div className="max-w-[1500px] mx-auto px-5 sm:px-10 pb-20 sm:pb-28 pt-12 sm:pt-16">
         <div className={width === 'narrow' ? 'max-w-2xl mx-auto' : ''}>{children}</div>
       </div>
       <Footer />

@@ -29,7 +29,7 @@ export default function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 text-s-fg ${className}`}>
       <LogoMark className="h-[22px] w-auto flex-shrink-0" />
-      <span className="text-[12px] font-medium uppercase tracking-[0.34em] leading-none whitespace-nowrap">
+      <span className="font-sans text-[12px] font-medium uppercase tracking-[0.34em] leading-none whitespace-nowrap">
         Galería Xolo
       </span>
     </span>

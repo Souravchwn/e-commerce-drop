@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
         <Link href="/drops" className="hover:text-s-fg">Drops</Link>
         {drop && (
           <>
-            <span aria-hidden="true">/</span>
+            <span aria-hidden="true" className="text-s-red">/</span>
             <Link href={`/drops/${drop.slug.current}`} className="hover:text-s-fg truncate">{drop.title}</Link>
           </>
         )}
@@ -87,19 +87,21 @@ export default async function ProductPage({ params }: { params: { slug: string }
         </div>
 
         <div className="w-full max-w-xl">
-          {lotLine && <p className="text-[11px] uppercase tracking-[0.1em] text-s-muted">{lotLine}</p>}
+          {lotLine && (
+            <p className="inline-block -rotate-1 bg-s-red px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.04em] text-[#FFF1D6]">{lotLine}</p>
+          )}
           {product.maker && (
             <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.1em] text-s-fg">
               {product.maker}
               {product.makerDates && <span className="font-normal text-s-muted"> {product.makerDates}</span>}
             </p>
           )}
-          <h1 className="mt-3 font-serif text-4xl sm:text-5xl leading-[1.05] tracking-[-0.02em] text-s-fg text-balance">{product.title}</h1>
+          <h1 className="mt-3 font-serif text-[34px] sm:text-[44px] leading-[1.05] tracking-[-0.02em] text-s-fg text-balance">{product.title}</h1>
 
           {/* Buy box: price, state and the one thing to do about it */}
-          <div className="mt-7 border border-s-border p-5 sm:p-6">
+          <div className="mt-8 bg-s-card border-2 border-s-fg p-5 sm:p-6 shadow-[7px_7px_0_0_var(--red)]">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <span className="font-serif text-4xl tabular-nums text-s-fg">{isSold ? 'Sold' : price.primary}</span>
+              <span className="font-serif text-[34px] sm:text-[40px] tabular-nums text-s-fg">{isSold ? 'Sold' : price.primary}</span>
               {!isSold && isLive && (
                 <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-s-fg">Available now</span>
               )}

@@ -13,7 +13,7 @@ import FeatureBand from '../components/ui/FeatureBand'
 import ConsignBand from '../components/ui/ConsignBand'
 import TextLink from '../components/ui/TextLink'
 import { SectionTitle } from '../components/ui/PageHeading'
-import { LogoLockup } from '../components/brand/Logo'
+import HomeHero from '../components/home/HomeHero'
 import AlertSignup from '../components/drop/AlertSignup'
 import Footer from '../components/Footer'
 import type { Drop } from '../types'
@@ -45,19 +45,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      {lead ? (
-        <SaleBanner
-          drop={lead}
-          priority
-          tall
-          imageOverride={cfg['home.hero.image'] || null}
-          countdown={!shopOpen && new Date(lead.opensAt).getTime() > Date.now()}
-        />
-      ) : (
-        <section className="min-h-[56vh] flex items-center justify-center bg-s-bg-sub px-5">
-          <LogoLockup className="w-[min(420px,80%)] h-auto text-s-fg" />
-        </section>
-      )}
+      <HomeHero drop={lead} drops={all} shopOpen={shopOpen} imageOverride={cfg['home.hero.image'] || null} />
 
       {rail.length > 0 && (
         <section className="relative isolate overflow-hidden py-16 sm:py-24">

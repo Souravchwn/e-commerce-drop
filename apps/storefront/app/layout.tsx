@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Fraunces } from 'next/font/google'
+import { Inter, Space_Mono } from 'next/font/google'
 import './globals.css'
 import Header from '../components/Header'
 import ThemeProvider from '../components/ThemeProvider'
@@ -12,12 +12,12 @@ const inter = Inter({
   display:  'swap',
 })
 
-// Editorial serif for titles, dates and lot names. Variable font: weight and optical size.
-const serif = Fraunces({
+// Typewriter face for titles, labels and the home hero.
+const type = Space_Mono({
   subsets:  ['latin'],
-  axes:     ['opsz'],
+  weight:   ['400', '700'],
   style:    ['normal', 'italic'],
-  variable: '--font-serif',
+  variable: '--font-type',
   display:  'swap',
 })
 
@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { shopOpen } = await getDropState()
 
   return (
-    <html lang="en" className={`${inter.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${type.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(!t&&d)){document.documentElement.classList.add('dark');}}catch(e){}})();` }} />
       </head>
