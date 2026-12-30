@@ -41,14 +41,17 @@ export function dropHero(d: Drop): string | null {
   return d.heroUrl || dropCover(d)
 }
 
-/** Date as Rago writes sale dates: 12.9.26 (month.day.year, no padding). */
+/** Date as Rago writes sale dates: 12.9.26 (month.day.year, no padding), in Chicago time. */
 export function dropDateNumerals(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getUTCMonth() + 1}.${d.getUTCDate()}.${String(d.getUTCFullYear()).slice(2)}`
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', year: '2-digit' })
+      .formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
+  )
+  return `${p.month}.${p.day}.${p.year}`
 }
 
 export function dropDateLong(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Chicago' })
 }
 
 export function pieceImage(p: ProductListItem): string | null {

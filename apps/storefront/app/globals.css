@@ -2,33 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Design tokens: light gallery grounds, the artwork carries the colour ─── */
+/* ─── Design tokens: cream paper and oxblood ink, with the hero's painted red ─── */
 @layer base {
   :root {
-    /* Light mode */
-    --bg:       #FFFFFF;
-    --bg-sub:   #EEEEEE;   /* lot cells, bands */
-    --fg:       #111111;
-    --muted:    #4F4F4F;
-    --border:   #DADADA;
-    --red:      #C8102E;   /* brand mark, sold, errors only */
-    --card:     #FFFFFF;
-    --ochre:    #E3A126;
+    /* Light mode: a sheet of cream paper */
+    --bg:       #FBF2DF;
+    --bg-sub:   #F2E3C4;   /* lot cells, bands */
+    --fg:       #1F0B0A;   /* oxblood black */
+    --muted:    #6A4B43;
+    --border:   #E2CBA4;
+    --red:      #B3121D;   /* the hero red: brand mark, sold, accents */
+    --card:     #FFF8EA;
+    --ochre:    #D9921C;
     --cobalt:   #1F3FBF;
-    --paper:    #EEEEEE;
+    --paper:    #F2E3C4;
   }
 
   .dark {
-    --bg:       #0D0D0D;
-    --bg-sub:   #1A1A1A;
-    --fg:       #FFFFFF;
-    --muted:    #B0B0B0;
-    --border:   #2C2C2C;
-    --red:      #E8112D;
-    --card:     #141414;
+    /* Dark mode: the red room after hours */
+    --bg:       #150605;
+    --bg-sub:   #230E0C;
+    --fg:       #FFF1D6;
+    --muted:    #CDB497;
+    --border:   #3B1D19;
+    --red:      #F0453A;
+    --card:     #1D0A09;
     --ochre:    #E8A93A;
-    --cobalt:   #3B5BDB;
-    --paper:    #1A1A1A;
+    --cobalt:   #5B7BF0;
+    --paper:    #230E0C;
   }
 
   *, *::before, *::after {
@@ -51,10 +52,10 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Fraunces: medium weight reads clearly on photos and at small sizes */
+  /* Titles: bold typewriter (Space Mono), set a touch tight */
   .font-serif {
-    font-weight: 500;
-    font-optical-sizing: auto;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   a {
@@ -73,7 +74,7 @@
 
   ::selection {
     background: var(--red);
-    color: #FFFFFF;
+    color: #FFF1D6;
   }
 }
 
@@ -85,8 +86,14 @@
     scrollbar-width:    none;
   }
 
+  /* Every small-caps label is set in the typewriter face */
+  .uppercase:not(.font-sans) {
+    font-family: var(--font-type), 'Courier New', monospace;
+  }
+
   /* Rago-style text link: small caps, underlined */
   .text-link {
+    font-family: var(--font-type), 'Courier New', monospace;
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
@@ -120,6 +127,22 @@
 
 /* Slow museum-light zoom on banner imagery */
 .art-kenburns { animation: kenBurns 24s ease-in-out infinite alternate; }
+
+/* Lot cards: picked up with a slight turn, alternating direction across the grid. */
+.lot-card:hover, .lot-card:focus-visible { transform: translateY(-6px) rotate(-1.2deg); }
+.lot-card:nth-child(even):hover, .lot-card:nth-child(even):focus-visible { transform: translateY(-6px) rotate(1.2deg); }
+
+/* Home hero: drop pictures fanned like a hand of cards, dealt out on load. */
+.card-fan__card {
+  transform-origin: 50% 135%;
+  transform: translateX(var(--x)) rotate(var(--a));
+  animation: cardDeal 900ms cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: calc(var(--i) * 70ms + 150ms);
+}
+@keyframes cardDeal {
+  from { transform: translateX(0) rotate(0deg) translateY(24px); opacity: 0; }
+  to   { transform: translateX(var(--x)) rotate(var(--a)); opacity: 1; }
+}
 @keyframes kenBurns {
   from { transform: scale(1.02) translate(0, 0); }
   to   { transform: scale(1.08) translate(-1%, -0.8%); }
@@ -150,5 +173,7 @@
 /* Respect reduced-motion: everything visible, nothing moving */
 @media (prefers-reduced-motion: reduce) {
   .art-kenburns { animation: none !important; }
+  .card-fan__card { animation: none !important; }
+  .lot-card:hover, .lot-card:focus-visible { transform: none !important; }
   .blur-backdrop__drift, .blur-backdrop__glow { animation: none !important; }
 }

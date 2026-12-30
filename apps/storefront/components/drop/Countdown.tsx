@@ -29,7 +29,7 @@ export default function Countdown({
 }: {
   to: string
   size?: 'lg' | 'sm' | 'box'
-  tone?: 'default' | 'inverted'
+  tone?: 'default' | 'inverted' | 'current'
   /** Small caption inside the box variant, e.g. "Opens in" */
   caption?: string
 }) {
@@ -74,8 +74,10 @@ export default function Countdown({
   }
 
   const big = size === 'lg'
-  const fg  = tone === 'inverted' ? 'text-s-bg' : 'text-s-fg'
-  const sub = tone === 'inverted' ? 'text-s-bg opacity-70' : 'text-s-muted'
+  // 'current' inherits the surrounding colour and typeface (the home hero).
+  const fg  = tone === 'current' ? '' : tone === 'inverted' ? 'text-s-bg' : 'text-s-fg'
+  const sub = tone === 'current' ? 'opacity-70' : tone === 'inverted' ? 'text-s-bg opacity-70' : 'text-s-muted'
+  const face = tone === 'current' ? 'font-bold' : 'font-serif'
 
   return (
     <div
@@ -86,14 +88,14 @@ export default function Countdown({
       {cells.map(([label, v], i) => (
         <div key={label} className="flex items-start">
           <div className="flex flex-col items-center">
-            <span className={`font-serif tabular-nums leading-none ${fg} ${big ? 'text-[44px] sm:text-[88px]' : 'text-3xl'}`}>
+            <span className={`${face} tabular-nums leading-none ${fg} ${big ? 'text-[44px] sm:text-[88px]' : 'text-3xl'}`}>
               {pad(v)}
             </span>
             <span className={`mt-2 text-2xs uppercase tracking-[0.25em] ${sub}`}>{label}</span>
           </div>
           {i < 3 && (
             <span
-              className={`font-serif ${sub} leading-none ${big ? 'text-[44px] sm:text-[88px] mx-2 sm:mx-5' : 'text-3xl mx-2'}`}
+              className={`${face} ${sub} leading-none ${big ? 'text-[44px] sm:text-[88px] mx-2 sm:mx-5' : 'text-3xl mx-2'}`}
               aria-hidden="true"
             >
               :

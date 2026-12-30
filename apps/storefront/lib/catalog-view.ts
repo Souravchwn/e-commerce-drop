@@ -19,11 +19,14 @@ export function visibleLots(items: ProductListItem[], opts: { byLot?: boolean } 
     )
 }
 
+/** Opening times read in the gallery's time, Chicago, like the clock in the header bands. */
+export const GALLERY_TZ = 'America/Chicago'
+
 export function formatOpening(iso: string) {
   const d = new Date(iso)
   return {
-    date: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }),
-    time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) + ' UTC',
-    short: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    date: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: GALLERY_TZ }),
+    time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: GALLERY_TZ }).replace(' ', '').toLowerCase() + ' CHI',
+    short: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: GALLERY_TZ }),
   }
 }

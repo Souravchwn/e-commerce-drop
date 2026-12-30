@@ -44,12 +44,16 @@ const config: Config = {
           'muted-2':   '#3E3B38',
           red:         '#B84040',
         },
+        // Home hero: flat painted red with cream type, the same in light and dark.
+        hero: { DEFAULT: '#B3121D', ink: '#FFF1D6' },
       },
       fontFamily: {
         sans:    ['var(--font-inter)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
         display: ['var(--font-inter)', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
-        serif:   ['var(--font-serif)', '"Times New Roman"', 'Georgia', 'serif'],
+        // Titles are set in the typewriter face too; the name stays so every page follows.
+        serif:   ['var(--font-type)', '"Courier New"', 'Courier', 'monospace'],
         mono:    ['"Courier New"', 'Courier', 'monospace'],
+        type:    ['var(--font-type)', '"Courier New"', 'Courier', 'monospace'],
       },
       fontSize: {
         '2xs': ['10px', { lineHeight: '1.4' }],

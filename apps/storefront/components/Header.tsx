@@ -66,12 +66,12 @@ export default function Header({ shopOpen }: { shopOpen: boolean }) {
               href={href}
               aria-current={isActive(href) ? 'page' : undefined}
               className={[
-                'relative h-11 flex items-center gap-1.5 px-4 text-[11px] font-medium uppercase tracking-[0.1em] whitespace-nowrap transition-colors duration-100',
+                'relative h-11 flex items-center gap-1.5 px-4 font-type text-[11px] font-bold uppercase tracking-[0.06em] whitespace-nowrap transition-colors duration-100',
                 isActive(href) ? 'filter-active text-s-fg' : 'text-s-muted hover:text-s-fg',
               ].join(' ')}
             >
               {label}
-              {live && <span className="w-1.5 h-1.5 bg-s-fg rounded-full animate-pulse-dot" aria-label="open now" />}
+              {live && <span className="w-1.5 h-1.5 bg-s-red animate-pulse-dot" aria-label="open now" />}
             </Link>
           ))}
         </nav>
@@ -79,11 +79,11 @@ export default function Header({ shopOpen }: { shopOpen: boolean }) {
         <div className="ml-auto flex items-center">
           <Link
             href={signedIn ? '/account' : '/account/login'}
-            className="hidden sm:flex h-11 items-center px-3 text-[11px] font-medium uppercase tracking-[0.1em] text-s-muted hover:text-s-fg transition-colors"
+            className="hidden sm:flex h-11 items-center px-3 font-type text-[11px] font-bold uppercase tracking-[0.06em] text-s-muted hover:text-s-fg transition-colors"
           >
             {signedIn ? 'Account' : 'Log in'}
           </Link>
-          <Link href="/cart" className="h-11 flex items-center px-3 text-[11px] font-medium uppercase tracking-[0.1em] text-s-fg hover:opacity-70 transition-opacity">
+          <Link href="/cart" className="h-11 flex items-center px-3 font-type text-[11px] font-bold uppercase tracking-[0.06em] text-s-fg hover:opacity-70 transition-opacity">
             Cart
           </Link>
           <ThemeToggle />
